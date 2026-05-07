@@ -5,8 +5,14 @@ on:
   schedule:
     - cron: "*/30 * * * *"
 
+concurrency:
+  group: autonomous-release
+  cancel-in-progress: false
+
 permissions:
   contents: write
+  issues: write
+  pull-requests: write
 
 jobs:
   release-when-market-cap-unlocks:
@@ -14,6 +20,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Check $CLAWD market cap with Birdeye
         id: clawd
@@ -38,9 +53,9 @@ jobs:
           TARGET: ${{ steps.clawd.outputs.target }}
           TOKEN_ADDRESS: ${{ steps.clawd.outputs.token_address }}
         run: |
-          TAG="clawd-unlocked"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "DarkDefi already released at $TAG."
+          TAG="clawd-unlocked-$(date +%Y%m%d-%H%M%S)"
+          if gh release list | grep -q "$TAG"; then
+            echo "Release already exists."
             exit 0
           fi
           cat > release-notes.md <<EOF
@@ -49,14 +64,22 @@ jobs:
           The release gate opened autonomously.
 
           - Token: \$CLAWD
-          - Birdeye market cap: \$$MARKET_CAP
-          - Target: \$$TARGET
+          - Birdeye market cap: \$${MARKET_CAP}
+          - Target: \$${TARGET}
           - Token address: $TOKEN_ADDRESS
           - Source: Birdeye
           - Chain: Solana
+          - Timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
           The future is on Solana.
           EOF
           gh release create "$TAG" \
-            --title "DarkDefi unlocked: \$CLAWD crossed \$$TARGET" \
-            --notes-file release-notes.md
+            --title "DarkDefi unlocked: \$CLAWD crossed \$${TARGET}" \
+            --notes-file release-notes.md \
+            --latest
+
+      - name: Notify on release
+        if: steps.clawd.outputs.threshold_met == 'true'
+        run: |
+          echo "Release created successfully!"
+          # Add notification logic here, e.g., Discord webhook or email
