@@ -1,0 +1,62 @@
+name: Autonomous $CLAWD Release Gate
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  release-when-market-cap-unlocks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check $CLAWD market cap with Birdeye
+        id: clawd
+        env:
+          BIRDEYE_API_KEY: ${{ secrets.BIRDEYE_API_KEY }}
+          CLAWD_TOKEN_ADDRESS: ${{ secrets.CLAWD_TOKEN_ADDRESS }}
+          CLAWD_MARKET_CAP_TARGET: ${{ vars.CLAWD_MARKET_CAP_TARGET || '100000' }}
+        run: node scripts/check-clawd-market-cap.mjs
+
+      - name: Stop while the gate is closed
+        if: steps.clawd.outputs.threshold_met != 'true'
+        run: |
+          echo "DarkDefi remains dark."
+          echo "Market cap: ${{ steps.clawd.outputs.market_cap }}"
+          echo "Target: ${{ steps.clawd.outputs.target }}"
+
+      - name: Create autonomous release
+        if: steps.clawd.outputs.threshold_met == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARKET_CAP: ${{ steps.clawd.outputs.market_cap }}
+          TARGET: ${{ steps.clawd.outputs.target }}
+          TOKEN_ADDRESS: ${{ steps.clawd.outputs.token_address }}
+        run: |
+          TAG="clawd-unlocked"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "DarkDefi already released at $TAG."
+            exit 0
+          fi
+          cat > release-notes.md <<EOF
+          # DarkDefi unlocked
+
+          The release gate opened autonomously.
+
+          - Token: \$CLAWD
+          - Birdeye market cap: \$$MARKET_CAP
+          - Target: \$$TARGET
+          - Token address: $TOKEN_ADDRESS
+          - Source: Birdeye
+          - Chain: Solana
+
+          The future is on Solana.
+          EOF
+          gh release create "$TAG" \
+            --title "DarkDefi unlocked: \$CLAWD crossed \$$TARGET" \
+            --notes-file release-notes.md
