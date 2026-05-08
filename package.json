@@ -27,7 +27,7 @@
     "prepublishOnly": "bun run build && bun run build:lib"
   },
   "dependencies": {
-    "ink": "^4.4.1",
+    "ink": "^7.0.2",
     "ink-spinner": "^5.0.0",
     "ink-text-input": "^5.0.1",
     "ink-select-input": "^5.0.0",
