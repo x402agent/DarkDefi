@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
 
-declare_id!("Stake11111111111111111111111111111111111111");
+declare_id!("5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn");
 
 pub mod state;
 pub mod errors;

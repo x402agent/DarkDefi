@@ -12,6 +12,7 @@ export * from './services/birdeye.js';
 export * from './services/ai-providers.js';
 export * from './services/news-search.js';
 export * from './services/darkdefi-automation.js';
+export * from './services/solana-programs.js';
 
 // Core Components
 export * from './components/Header.js';

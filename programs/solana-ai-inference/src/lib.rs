@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
-declare_id!("Bg96xPuC3Mt2xnEnQPQBJY8QBqD6J7hn3WgnqDK43pKT");
+declare_id!("3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc");
 
 // ============================================================================
 // CONSTANTS

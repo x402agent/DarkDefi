@@ -59,3 +59,20 @@ export { default as AIProviders } from './ai-providers.js';
 
 // News Search
 export { default as NewsSearch } from './news-search.js';
+
+// Solana program clients
+export {
+    DARKDEFI_DEVNET_RPC_URL,
+    DARKDEFI_PROGRAM_IDS,
+    DARKDEFI_SOLSCAN_CLUSTER,
+    createDarkDefiProgramConnection,
+    deriveClawdStakePoolPda,
+    deriveClawdStakePositionPda,
+    deriveSolanaAiConfigPda,
+    getDarkDefiProgramId,
+    getDarkDefiProgramStatus,
+    getDarkDefiProgramStatuses,
+    getDarkDefiSolscanUrl,
+    type DarkDefiProgramAccountStatus,
+    type DarkDefiProgramName,
+} from './solana-programs.js';

@@ -1,25 +1,38 @@
 /**
- * SolanaOS Network Configuration
- * Centralized RPC endpoints, program IDs, and service configuration
- * Mainnet only
+ * DarkDefi Solana program configuration.
+ * Public devnet defaults only. Do not put private RPC keys in this package.
  */
 
 // ============================================================================
 // RPC ENDPOINTS
 // ============================================================================
 
-export const HELIUS_RPC_URL = 'https://mainnet.helius-rpc.com/?api-key=6b52d42b-5d24-4841-a093-02b0d2cc9fc0';
-export const HELIUS_WSS_URL = 'wss://mainnet.helius-rpc.com/?api-key=6b52d42b-5d24-4841-a093-02b0d2cc9fc0';
+export const DEVNET_RPC_URL = 'https://api.devnet.solana.com';
+export const DEVNET_WSS_URL = 'wss://api.devnet.solana.com';
+export const HELIUS_RPC_URL = DEVNET_RPC_URL;
+export const HELIUS_WSS_URL = DEVNET_WSS_URL;
 
-/** Default RPC URL - always Helius mainnet */
-export const DEFAULT_RPC_URL = HELIUS_RPC_URL;
+/** Default RPC URL. Override in applications when using a private provider. */
+export const DEFAULT_RPC_URL = DEVNET_RPC_URL;
 
 // ============================================================================
 // PROGRAM IDS
 // ============================================================================
 
 /** SolanaOS AI Inference Protocol */
-export const AI_INFERENCE_PROGRAM_ID = 'Bg96xPuC3Mt2xnEnQPQBJY8QBqD6J7hn3WgnqDK43pKT';
+export const AI_INFERENCE_PROGRAM_ID = '3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc';
+
+/** Clawd staking reward/position protocol */
+export const CLAWD_STAKE_PROGRAM_ID = '5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn';
+
+/** DarkDefi MPL Core staking registry */
+export const MPL_CORENFT_STAKING_PROGRAM_ID = '7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ';
+
+/** Agent minter reference program. Not deployed by the DarkDefi devnet release. */
+export const AGENT_MINTER_PROGRAM_ID = 'agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ';
+
+/** Solana GPT oracle reference program. Not deployed by the DarkDefi devnet release. */
+export const SOLANA_GPT_ORACLE_PROGRAM_ID = 'LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab';
 
 /** ORE Mining Protocol v2 */
 export const ORE_PROGRAM_ID = 'ore2LrFdxHRrcqwR1KVW5jLEqfAXEJMxRNSGzwj73yz';
@@ -93,10 +106,10 @@ export const SOLSCAN_BASE_URL = 'https://solscan.io';
 
 /** Build a Solscan transaction URL */
 export function solscanTxUrl(signature: string): string {
-    return `${SOLSCAN_BASE_URL}/tx/${signature}`;
+    return `${SOLSCAN_BASE_URL}/tx/${signature}?cluster=devnet`;
 }
 
 /** Build a Solscan account URL */
 export function solscanAccountUrl(address: string): string {
-    return `${SOLSCAN_BASE_URL}/account/${address}`;
+    return `${SOLSCAN_BASE_URL}/account/${address}?cluster=devnet`;
 }

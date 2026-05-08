@@ -3,7 +3,7 @@
  * Auto-generated types for the Anchor program
  */
 
-export const PROGRAM_ID = "Bg96xPuC3Mt2xnEnQPQBJY8QBqD6J7hn3WgnqDK43pKT";
+export const PROGRAM_ID = "3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc";
 
 // Seeds
 export const CONFIG_SEED = "config";
