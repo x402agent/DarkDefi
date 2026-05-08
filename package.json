@@ -46,7 +46,7 @@
     "dotenv": "^16.3.1",
     "zod": "^4.4.3",
     "conf": "^12.0.0",
-    "openai": "^4.20.1",
+    "openai": "^6.37.0",
     "eventsource-parser": "^3.0.8",
     "node-fetch": "^3.3.2",
     "ws": "^8.14.2",
