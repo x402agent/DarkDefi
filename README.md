@@ -337,40 +337,49 @@ Use these tarballs for final smoke tests, internal handoff, npm publishing, or G
 
 ### Solana Program
 
-The staking registry program lives in `mpl-corenft-staking/`.
+The main Solana workspace lives in `programs/`. Build the active top-level Anchor workspace from there:
+
+```bash
+cd programs
+cargo check -p solana-ai-inference -p clawd-stake
+cargo build-sbf --manifest-path Cargo.toml
+```
+
+Expected deploy artifacts:
+
+```text
+programs/target/deploy/clawd_stake.so
+programs/target/deploy/solana_ai_inference.so
+```
+
+Deploy commands for the active workspace:
+
+```bash
+solana program deploy target/deploy/clawd_stake.so \
+  --program-id target/deploy/clawd_stake-keypair.json \
+  --url devnet \
+  --upgrade-authority ~/.config/solana/id.json
+
+solana program deploy target/deploy/solana_ai_inference.so \
+  --program-id target/deploy/solana_ai_inference-keypair.json \
+  --url devnet \
+  --upgrade-authority ~/.config/solana/id.json
+```
+
+The standalone Core NFT staking registry also has its own root-level workspace:
 
 ```bash
 cd mpl-corenft-staking
 cargo build-sbf --manifest-path Cargo.toml
-mkdir -p target/deploy
-cp target/sbpf-solana-solana/release/mpl_corenft_staking.so target/deploy/
-```
-
-Verified SBF output:
-
-```text
-mpl-corenft-staking/target/sbpf-solana-solana/release/mpl_corenft_staking.so
-```
-
-The configured program id is:
-
-```text
-7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ
-```
-
-To deploy on devnet, the deployer must have the matching program keypair for that program id and enough devnet SOL for rent and fees:
-
-```bash
-solana program deploy \
-  target/deploy/mpl_corenft_staking.so \
+solana program deploy target/deploy/mpl_corenft_staking.so \
   --program-id target/deploy/mpl_corenft_staking-keypair.json \
   --url devnet \
   --upgrade-authority ~/.config/solana/id.json
 ```
 
-If a new program keypair is generated instead, update both `declare_id!` in [mpl-corenft-staking/src/lib.rs](mpl-corenft-staking/src/lib.rs) and the matching entries in [mpl-corenft-staking/Anchor.toml](mpl-corenft-staking/Anchor.toml) before deployment.
+If a new program keypair is generated, update the matching `declare_id!`, `Anchor.toml`, and TypeScript constants before deployment. Do not deploy with mismatched IDs; the clients derive PDAs from those IDs.
 
-Current status: the Rust test suite passes, the program compiles locally, and the program is deployed on devnet at `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ`. The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings, so treat the artifact as devnet-only until the toolchain/dependency pairing is cleaned up. No mainnet deployment was attempted.
+Current status: `clawd-stake`, `mpl-corenft-staking`, `agent-minter`, and `solana-gpt-oracle` resolve on devnet. `agent-minter` and `solana-gpt-oracle` also resolve on mainnet-beta. `solana-ai-inference` has a local deploy artifact but was not found on devnet or mainnet-beta during the 2026-05-08 check. See [programs/README.md](programs/README.md) for the full inventory and cost table.
 
 ## Codebase Map
 
