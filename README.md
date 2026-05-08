@@ -264,7 +264,7 @@ solana program deploy target/deploy/solana_ai_inference.so \
   --upgrade-authority ~/.config/solana/id.json
 ```
 
-Current deployment note: `clawd-stake` and `mpl-corenft-staking` are live on devnet. `solana-ai-inference` is built but still needs enough devnet SOL for rent before deployment can complete. The current SBF toolchain emits unresolved-syscall warnings, so all new program artifacts remain devnet-only until that toolchain/dependency pairing is cleaned up.
+Current deployment note: `clawd-stake`, `mpl-corenft-staking`, `agent-minter`, and `solana-gpt-oracle` resolve on devnet. `agent-minter` and `solana-gpt-oracle` also resolve on mainnet-beta. `solana-ai-inference`, `token-launcher`, and the token-launch TypeScript builder IDs were not found on devnet or mainnet-beta during the 2026-05-08 check.
 
 ## Packages
 
@@ -409,7 +409,8 @@ Current status: `clawd-stake`, `mpl-corenft-staking`, `agent-minter`, and `solan
 - **`automaton-main/`** - Autonomous loop primitives
 - **`clawd-code-cli/`** - Integration slot for the Clawd operator CLI source package
 - **`clawd-tui/`** - Solana-aware agent terminal with OpenRouter, Birdeye, Helius, and guarded local tools
-- **`mpl-corenft-staking/`** - Anchor staking-registry program reference
+- **`programs/`** - Canonical Anchor workspace, program inventory, oracle worker, and TypeScript SDK
+- **`mpl-corenft-staking/`** - Standalone Anchor staking-registry workspace
 - **`mpp/`** - Solana payment package artifacts
 - **`docs/`** - Integration notes and public article drafts
 
@@ -441,6 +442,20 @@ graph TD
     E --> J{Runtime loop ready?}
     F --> K{Publish candidates ready?}
     G --> L{Devnet deployable?}
+```
+
+### Program Mesh Logic
+
+```mermaid
+graph TD
+    A[TypeScript Client] --> B[AI Inference Protocol]
+    A --> C[Clawd Stake]
+    A --> D[MPL Core NFT Staking]
+    E[Agent Minter] --> F[Solana GPT Oracle]
+    G[Off-chain LLM Worker] --> F
+    F --> H[Callback Programs]
+    E --> I[Metaplex Token Metadata]
+    J[Token Launcher] --> I
 ```
 
 ## Interoperability
