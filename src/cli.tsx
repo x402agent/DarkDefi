@@ -311,19 +311,19 @@ program
       console.log(chalk.cyan(`         ${loop.action}`));
     }
 
-    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log('\n' + chalk.gray('─'.repeat(72)));
     console.log(chalk.yellow('Release gate'));
     console.log(`  Workflow: ${automation.releaseGate.workflowReady ? chalk.green('ready') : chalk.red('missing')}`);
     console.log(`  Birdeye:  ${automation.releaseGate.birdeyeConfigured ? chalk.green('configured') : chalk.red('missing')}`);
     console.log(`  Token:    ${automation.releaseGate.tokenAddressConfigured ? chalk.green('configured') : chalk.red('missing')}`);
     console.log(`  Target:   $${Number(automation.releaseGate.target).toLocaleString()}`);
 
-    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log('\n' + chalk.gray('─'.repeat(72)));
     console.log(chalk.yellow('Cloudflare'));
     console.log(`  Staging:    ${automation.cloudflare.stagingHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.stagingUrl}`);
     console.log(`  Production: ${automation.cloudflare.productionHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.productionUrl}`);
 
-    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log('\n' + chalk.gray('─'.repeat(72)));
     console.log(chalk.yellow('Packages'));
     for (const pkg of automation.packages) {
       const status = pkg.present ? chalk.green('ready') : chalk.red('missing');
@@ -331,7 +331,7 @@ program
       console.log(`  ${status} ${pkg.name.padEnd(30)} ${pkg.present ? formatBytes(pkg.sizeBytes).padStart(9) : ''.padStart(9)} ${chalk.gray(channel)}`);
     }
 
-    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log('\n' + chalk.gray('─'.repeat(72)));
     console.log(chalk.yellow('Solana program'));
     console.log(`  Program:  ${automation.solanaProgram.programId}`);
     console.log(`  Artifact: ${automation.solanaProgram.artifactBuilt ? chalk.green('built') : chalk.red('missing')}`);
