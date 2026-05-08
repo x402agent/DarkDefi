@@ -153,6 +153,17 @@ Local package artifacts are written under `artifacts/packages/`, which is intent
 npm publish artifacts/packages/<package>.tgz --access public
 ```
 
+Artifact policy:
+
+| Artifact | Status | Use |
+| --- | --- | --- |
+| `darkralph-tui-1.0.0.tgz` | Publish candidate | Root Dark Ralph / DarkDefi TUI package. |
+| `openclawdsolana-clawd-tui-0.2.2.tgz` | Publish candidate | Solana-aware Clawd terminal package. |
+| `conway-automaton-0.1.0.tgz` | Publish candidate | Automaton runtime library and CLI. |
+| `darkdefi-agent-api-1.0.0.tgz` | Internal artifact | Cloudflare Worker source bundle; deploy with Wrangler, do not publish to npm while `private: true`. |
+
+Use these tarballs for final smoke tests, internal handoff, npm publishing, or GitHub release attachments. They are reproducible build outputs, not source of truth. Delete them any time and regenerate with the commands above.
+
 ### Cloudflare Worker
 
 The Cloudflare agent API lives in `cloudflare-agent-api/`.
