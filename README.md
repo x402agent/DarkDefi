@@ -31,7 +31,7 @@
 
 ---
 
-DarkDefi is the private convergence layer for Dark Ralph, Clawd, MAWD commit context, Solana market intelligence, and autonomous release control.
+DarkDefi is the private convergence layer for Dark Ralph, Clawd commit context, Solana market intelligence, and autonomous release control.
 
 It watches.  
 It orients.  
