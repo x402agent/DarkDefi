@@ -69,12 +69,6 @@ const PACKAGE_ARTIFACTS = [
     publishable: true,
     note: 'Automaton runtime package.',
   },
-  {
-    name: '@darkdefi/agent-api',
-    path: 'artifacts/packages/darkdefi-agent-api-1.0.0.tgz',
-    publishable: false,
-    note: 'Internal Worker artifact. Deploy with Wrangler.',
-  },
 ];
 const DEFAULT_STAGING_AGENT_API_URL = 'https://agent-api-staging.example.workers.dev';
 const DEFAULT_PRODUCTION_AGENT_API_URL = 'https://agent-api.example.workers.dev';
@@ -194,11 +188,11 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
       action: 'GitHub Actions opens the stable clawd-unlocked release.',
     },
     {
-      id: 'cloudflare',
+      id: 'edge-control',
       label: 'Agent API Edge Control Plane',
       status: stagingHealthy && productionHealthy ? 'live' : 'blocked',
-      detail: stagingHealthy && productionHealthy ? 'Staging and production health checks are green.' : 'One or more Worker health checks failed.',
-      action: 'Routes agent auth, wallet orchestration, rate limits, and audit logs.',
+      detail: stagingHealthy && productionHealthy ? 'Staging and production health checks are green.' : 'One or more optional edge health checks failed.',
+      action: 'Monitors externally configured agent API health endpoints.',
     },
     {
       id: 'automaton',

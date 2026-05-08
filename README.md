@@ -44,10 +44,9 @@ When `$CLAWD` reaches a `$100,000` market cap through Birdeye data, the release 
 - **Autonomous release control**: Market-cap gated GitHub release workflow
 - **Fail-closed market data**: Birdeye checks reject missing secrets, invalid targets, malformed token addresses, bad payloads, timeouts, and unusable market-cap fields
 - **Stable release artifact**: A single `clawd-unlocked` tag prevents repeated scheduled releases after the threshold is crossed
-- **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, Cloudflare, package artifacts, automaton runtime, and Solana program state
+- **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, external edge health endpoints, package artifacts, automaton runtime, and Solana program state
 - **Solana integration**: Native support for Solana token intelligence and program references
 - **Agentic architecture**: Autonomous loop primitives, terminal interfaces, and deployable API surfaces
-- **Cloud deployment**: Cloudflare Workers API for hosted agent operations
 - **Security baseline**: CI, CodeQL, Dependabot, CODEOWNERS, responsible disclosure policy, and threat model
 
 ## Installation
@@ -95,7 +94,7 @@ bun run test
 
 ### Automation Control Plane
 
-DarkDefi's main operator surface is the automation loop board. It turns the repo, package artifacts, Cloudflare Worker, release gate, automaton runtime, and Solana program into one readiness snapshot.
+DarkDefi's main operator surface is the automation loop board. It turns the repo, package artifacts, optional edge health endpoints, release gate, automaton runtime, and Solana program into one readiness snapshot.
 
 ```bash
 # Full automation readiness report
@@ -124,7 +123,7 @@ Current loop states are intentionally conservative:
 | Loop | Ready condition |
 | --- | --- |
 | `$CLAWD Release Gate` | GitHub workflow exists and `BIRDEYE_API_KEY` plus `CLAWD_TOKEN_ADDRESS` are configured. |
-| `Agent API Edge Control Plane` | Staging and production Cloudflare `/health` checks return success. |
+| `Agent API Edge Control Plane` | Optional staging and production edge `/health` checks return success when URLs are configured. |
 | `Automaton Runtime Loop` | `automaton-main/dist/index.js` exists after `pnpm build`. |
 | `Package Release Candidates` | Public tarballs exist under `artifacts/packages/`. |
 | `Solana Staking Registry` | SBF artifact exists and the devnet program account is live; mainnet remains blocked until funding and toolchain warnings are resolved. |
@@ -162,7 +161,6 @@ Subsystem verification:
 ```bash
 cd automaton-main && pnpm test && pnpm build
 cd ../clawd-tui && npm run typecheck
-cd ../cloudflare-agent-api && npm run typecheck
 ```
 
 ## Packages
@@ -175,8 +173,6 @@ DarkDefi is a multi-package repository. The source packages are the source of tr
 | `@conway/automaton@0.1.0` | `automaton-main/` | Public npm runtime and CLI | `automaton`, `conway-automaton` | Publish candidate: `artifacts/packages/conway-automaton-0.1.0.tgz`. |
 | `@conway/automaton-cli@0.1.0` | `automaton-main/packages/cli/` | Workspace CLI package | `automaton-cli` | Source package in the automaton workspace; not currently packed as a standalone tarball. |
 | `@openclawdsolana/clawd-tui@0.2.2` | `clawd-tui/` | Public npm CLI | `clawd`, `clawd-tui` | Publish candidate: `artifacts/packages/openclawdsolana-clawd-tui-0.2.2.tgz`. |
-| `@darkdefi/agent-api@1.0.0` | `cloudflare-agent-api/` | Cloudflare Worker | Worker routes under `src/router.ts` | Internal deploy artifact: `artifacts/packages/darkdefi-agent-api-1.0.0.tgz`; keep `private: true` unless it becomes a library. |
-| `steel-gemini-computer-use@1.0.0` | `cloudflare-agent-api/examples/steel-gemini-computer-use/` | Private example app | Example scripts only | Documentation/example surface, not a release package. |
 | `mpl-corenft-staking@0.1.0` | `mpl-corenft-staking/` | Anchor/Solana program | Program id `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ` | Devnet deployed; no mainnet deploy attempted. |
 | `@solana/mpp@0.2.0` | `mpp/solana-mpp-0.2.0.tgz` | Reference npm artifact | Tarball only | Tracked upstream/reference payment package artifact. |
 | `@solana/mpp@0.5.0` | `mpp/solana-mpp-0.5.0.tgz` | Reference npm artifact | Tarball only | Tracked upstream/reference payment package artifact. |
@@ -188,15 +184,14 @@ DarkDefi is a multi-package repository. The source packages are the source of tr
 | `artifacts/packages/darkralph-tui-1.0.0.tgz` | `@darkralph/tui@1.0.0` | Public npm candidate | Root Dark Ralph / DarkDefi TUI package. |
 | `artifacts/packages/openclawdsolana-clawd-tui-0.2.2.tgz` | `@openclawdsolana/clawd-tui@0.2.2` | Public npm candidate | Solana-aware Clawd terminal package. |
 | `artifacts/packages/conway-automaton-0.1.0.tgz` | `@conway/automaton@0.1.0` | Public npm candidate | Automaton runtime library and CLI. |
-| `artifacts/packages/darkdefi-agent-api-1.0.0.tgz` | `@darkdefi/agent-api@1.0.0` | Internal artifact | Cloudflare Worker source bundle; deploy with Wrangler, do not publish to npm while `private: true`. |
 | `mpp/solana-mpp-0.2.0.tgz` | `@solana/mpp@0.2.0` | Reference artifact | Earlier Solana payment package snapshot. |
 | `mpp/solana-mpp-0.5.0.tgz` | `@solana/mpp@0.5.0` | Reference artifact | Current Solana payment package snapshot used for interoperability review. |
 
-`artifacts/`, generated `dist/` folders, dependency folders, Cloudflare `.wrangler/` state, and Solana deploy keypairs are ignored. Regenerate them locally and attach only reviewed tarballs to public releases.
+`artifacts/`, generated `dist/` folders, dependency folders, private deployment folders, Cloudflare `.wrangler/` state, local config, and Solana deploy keypairs are ignored. Regenerate local outputs and attach only reviewed tarballs to public releases.
 
 ## Deployment
 
-DarkDefi contains deployable JavaScript packages, a Cloudflare Workers API, and an Anchor/Solana program reference. Public publishing and on-chain deployment require external credentials; local build artifacts can be produced without committing secrets.
+DarkDefi contains deployable JavaScript packages and an Anchor/Solana program reference. Public publishing and on-chain deployment require external credentials; local build artifacts can be produced without committing secrets.
 
 ### Package Artifacts
 
@@ -221,9 +216,6 @@ npm ci
 npm run build
 npm pack --pack-destination ../artifacts/packages
 
-cd ../cloudflare-agent-api
-npm ci --ignore-scripts
-npm pack --pack-destination ../artifacts/packages
 ```
 
 Local package artifacts are written under `artifacts/packages/`, which is intentionally gitignored. Publishing to npm requires an authenticated npm account and should be done only after CI passes:
@@ -239,28 +231,6 @@ NPM_CONFIG_OTP=123456 npm publish artifacts/packages/<package>.tgz --access publ
 ```
 
 Use these tarballs for final smoke tests, internal handoff, npm publishing, or GitHub release attachments. They are reproducible build outputs, not source of truth. Delete them any time and regenerate with the commands above.
-
-### Cloudflare Worker
-
-The Cloudflare agent API lives in `cloudflare-agent-api/`.
-
-```bash
-cd cloudflare-agent-api
-npm ci --ignore-scripts
-npm run typecheck
-npm run deploy:staging
-```
-
-Required Cloudflare configuration is managed by `wrangler.toml`, D1 setup commands, KV setup commands, and Wrangler secrets documented in [cloudflare-agent-api/README.md](cloudflare-agent-api/README.md).
-
-Current Cloudflare deployment:
-
-```text
-Staging:    https://agent-api-staging.<subdomain>.workers.dev
-Production: https://agent-api.<subdomain>.workers.dev
-```
-
-Both environments should pass `/health` after Wrangler resources and secrets are configured. The checked-in Wrangler config is an open-source template; keep account-specific IDs in local configuration and Cloudflare, not in public commits.
 
 ### Solana Program
 
@@ -311,13 +281,11 @@ Current status: the Rust test suite passes, the program compiles locally, and th
 | `automaton-main/packages/cli/` | Workspace CLI wrapper and operational commands. | Workspace source; not separately packed yet. |
 | `clawd-code-cli/` | Integration slot for the Clawd operator CLI source package. | README-only in this checkout. |
 | `clawd-tui/src/` | Solana-aware Clawd CLI with Birdeye, Helius, OpenRouter/DeepSeek, OAuth, renderer, session, and guarded local file/shell tools. | Public package source for `@openclawdsolana/clawd-tui`. |
-| `cloudflare-agent-api/src/` | Worker router plus agent, Crossmint, deployment, Phala, and runtime services. | Deploy with Wrangler; package remains private. |
-| `cloudflare-agent-api/examples/` | Steel/Gemini computer-use example. | Example only; do not publish as a production package. |
-| `config/` | Non-secret token and release-gate configuration templates. | No API keys or private wallet material. |
 | `docs/` | Birdeye integration, interoperability contract, open-source release checklist, threat model, and public article draft. | Public documentation surface. |
 | `mpl-corenft-staking/src/` | Anchor staking registry instructions, state, constants, and errors. | Devnet reference program; keep deploy keypairs ignored. |
 | `mpp/` | Solana payment package reference artifacts and generated HTML asset source. | Review tarballs before release attachments. |
 | `artifacts/packages/` | Local npm pack outputs. | Ignored; attach reviewed outputs only when cutting a release. |
+| `cloudflare-agent-api/`, `config/` | Private/local deployment and token configuration surfaces. | Ignored and removed from GitHub tracking. |
 | `dist/`, `node_modules/`, `.wrangler/`, `target/` | Generated build, dependency, provider, and Solana artifacts. | Ignored and should stay out of public source commits. |
 
 ## Architecture
@@ -328,8 +296,6 @@ Current status: the Rust test suite passes, the program compiles locally, and th
 - **`automaton-main/`** - Autonomous loop primitives
 - **`clawd-code-cli/`** - Integration slot for the Clawd operator CLI source package
 - **`clawd-tui/`** - Solana-aware agent terminal with OpenRouter, Birdeye, Helius, and guarded local tools
-- **`cloudflare-agent-api/`** - Cloudflare Workers control plane for agent auth, wallets, rate limits, and audit logs
-- **`config/`** - Non-secret release-gate and token configuration templates
 - **`mpl-corenft-staking/`** - Anchor staking-registry program reference
 - **`mpp/`** - Solana payment package artifacts
 - **`docs/`** - Integration notes and public article drafts
@@ -353,7 +319,7 @@ graph TD
 graph TD
     A[DarkDefi TUI / CLI] --> B[Automation Snapshot]
     B --> C[GitHub Release Gate]
-    B --> D[Cloudflare Health]
+    B --> D[Optional Edge Health]
     B --> E[Automaton Runtime Build]
     B --> F[Package Artifacts]
     B --> G[Solana Program Artifact]
@@ -385,7 +351,7 @@ See [SECURITY.md](SECURITY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) 
 
 ## Open Source Safety
 
-This repository is prepared to be public: local secrets, deploy state, generated artifacts, dependency folders, build outputs, and Solana keypairs are ignored. Cloudflare configuration is checked in as a template with placeholder resource IDs.
+This repository is prepared to be public: local secrets, private deployment folders, local config, deploy state, generated artifacts, dependency folders, build outputs, and Solana keypairs are ignored.
 
 Before publishing a release, run the checklist in [docs/OPEN_SOURCE_RELEASE.md](docs/OPEN_SOURCE_RELEASE.md).
 

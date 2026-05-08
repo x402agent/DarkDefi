@@ -319,7 +319,7 @@ program
     console.log(`  Target:   $${Number(automation.releaseGate.target).toLocaleString()}`);
 
     console.log('\n' + chalk.gray('─'.repeat(72)));
-    console.log(chalk.yellow('Cloudflare'));
+    console.log(chalk.yellow('Edge API'));
     console.log(`  Staging:    ${automation.cloudflare.stagingHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.stagingUrl}`);
     console.log(`  Production: ${automation.cloudflare.productionHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.productionUrl}`);
 
