@@ -17,12 +17,14 @@ import { Portfolio, CompactPortfolio, TokenList, AssetCard } from './Portfolio.j
 import { AlertsPanel, AlertBanner, AlertFeed, WhaleAlert, SignalAlert } from './Alerts.js';
 import { MarketHeatmap, SectorHeatmap, CorrelationMatrix, MiniHeatmap } from './Heatmap.js';
 import { ActivityFeed, TransactionStream, WalletActivity, NetworkStats, TopMovers } from './ActivityFeed.js';
+import type { DarkDefiAutomationSnapshot, AutomationLoopStatus } from '../services/darkdefi-automation.js';
+import { formatBytes } from '../services/darkdefi-automation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TYPES
 // ─────────────────────────────────────────────────────────────────────────────
 
-type ViewMode = 'market' | 'trading' | 'portfolio' | 'analytics' | 'agent';
+type ViewMode = 'market' | 'trading' | 'portfolio' | 'analytics' | 'agent' | 'automation';
 
 interface BloombergDashboardProps {
   initialView?: ViewMode;
@@ -30,6 +32,7 @@ interface BloombergDashboardProps {
   onCommand?: (command: string) => void;
   birdeyeKey?: string;  // API key for real-time data
   walletAddress?: string;
+  automation?: DarkDefiAutomationSnapshot;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,6 +45,7 @@ export const BloombergDashboard: React.FC<BloombergDashboardProps> = ({
   onCommand,
   birdeyeKey,
   walletAddress,
+  automation,
 }) => {
   const [view, setView] = useState<ViewMode>(initialView);
   const [uptime, setUptime] = useState(0);
@@ -74,6 +78,7 @@ export const BloombergDashboard: React.FC<BloombergDashboardProps> = ({
     if (input === '3') setView('portfolio');
     if (input === '4') setView('analytics');
     if (input === '5') setView('agent');
+    if (input === '6') setView('automation');
 
     // Function keys for quick actions
     if (input === 'h') onCommand?.('/help');
@@ -92,6 +97,7 @@ export const BloombergDashboard: React.FC<BloombergDashboardProps> = ({
         {view === 'portfolio' && <PortfolioView width={termWidth} apiKey={birdeyeKey} walletAddress={walletAddress} />}
         {view === 'analytics' && <AnalyticsView width={termWidth} apiKey={birdeyeKey} />}
         {view === 'agent' && <AgentView width={termWidth} messages={agentMessages} onCommand={onCommand} />}
+        {view === 'automation' && <AutomationView width={termWidth} automation={automation} />}
       </Box>
 
       {/* Bottom Bar - Navigation & Status */}
@@ -151,6 +157,7 @@ const BottomBar: React.FC<{ view: ViewMode; setView: (v: ViewMode) => void }> = 
     { key: '3', view: 'portfolio', label: 'PORTFOLIO' },
     { key: '4', view: 'analytics', label: 'ANALYTICS' },
     { key: '5', view: 'agent', label: 'AGENT' },
+    { key: '6', view: 'automation', label: 'AUTOMATION' },
   ];
 
   return (
@@ -497,6 +504,155 @@ const AgentView: React.FC<{
     </Box>
   );
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTOMATION VIEW
+// ─────────────────────────────────────────────────────────────────────────────
+
+const AutomationView: React.FC<{
+  width: number;
+  automation?: DarkDefiAutomationSnapshot;
+}> = ({ width, automation }) => {
+  const colWidth = Math.floor((width - 6) / 3);
+  const snapshot = automation;
+
+  if (!snapshot) {
+    return (
+      <Box padding={1}>
+        <Box borderStyle="double" borderColor="cyan" padding={1}>
+          <Text color="cyan" bold>DARKDEFI AUTOMATION</Text>
+          <Text color="gray"> Loading loop telemetry...</Text>
+        </Box>
+      </Box>
+    );
+  }
+
+  return (
+    <Box flexDirection="column" padding={1}>
+      <Box>
+        <Box width={colWidth * 2 + 2} flexDirection="column">
+          <Box borderStyle="double" borderColor="cyan" padding={1} flexDirection="column">
+            <Text color="cyanBright" bold>
+              DARKDEFI AUTOMATION CONTROL PLANE
+            </Text>
+            <Text color="gray">Release gate, edge API, automaton runtime, package candidates, and staking registry.</Text>
+            <Box marginTop={1}>
+              <Text color="gray">Snapshot: </Text>
+              <Text color="white">{new Date(snapshot.generatedAt).toLocaleTimeString()}</Text>
+              <Text color="gray"> │ Target: </Text>
+              <Text color="yellow">${Number(snapshot.releaseGate.target).toLocaleString()}</Text>
+              <Text color="gray"> │ Program: </Text>
+              <Text color="magenta">{shorten(snapshot.solanaProgram.programId)}</Text>
+            </Box>
+          </Box>
+
+          <Box marginTop={1} flexDirection="column" borderStyle="single" borderColor="green" padding={1}>
+            <Text color="greenBright" bold>LOOPS</Text>
+            {snapshot.loops.map((loop) => (
+              <Box key={loop.id} flexDirection="column" marginTop={1}>
+                <Box>
+                  <Text color={statusColor(loop.status)}>{statusGlyph(loop.status)} </Text>
+                  <Text color="white" bold>{loop.label}</Text>
+                  <Text color="gray"> │ </Text>
+                  <Text color={statusColor(loop.status)}>{loop.status.toUpperCase()}</Text>
+                </Box>
+                <Text color="gray">  {loop.detail}</Text>
+                <Text color="cyan">  {loop.action}</Text>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+
+        <Box width={colWidth} flexDirection="column">
+          <AutomationStatusCard title="RELEASE GATE" borderColor="yellow">
+            <StatusLine label="Workflow" ok={snapshot.releaseGate.workflowReady} />
+            <StatusLine label="Birdeye" ok={snapshot.releaseGate.birdeyeConfigured} />
+            <StatusLine label="Token" ok={snapshot.releaseGate.tokenAddressConfigured} />
+            <Text color="gray">Target: ${Number(snapshot.releaseGate.target).toLocaleString()}</Text>
+          </AutomationStatusCard>
+
+          <AutomationStatusCard title="EDGE API" borderColor="cyan">
+            <StatusLine label="Staging" ok={snapshot.cloudflare.stagingHealthy} />
+            <StatusLine label="Production" ok={snapshot.cloudflare.productionHealthy} />
+            <Text color="gray">agent-api.x402.workers.dev</Text>
+          </AutomationStatusCard>
+
+          <AutomationStatusCard title="SOLANA" borderColor="magenta">
+            <StatusLine label="SBF Artifact" ok={snapshot.solanaProgram.artifactBuilt} />
+            <StatusLine label="Mainnet Deploy" ok={!snapshot.solanaProgram.deployBlocked} />
+            <Text color="yellow">{snapshot.solanaProgram.blocker}</Text>
+          </AutomationStatusCard>
+        </Box>
+      </Box>
+
+      <Box marginTop={1}>
+        <Box width={colWidth * 2 + 2} borderStyle="single" borderColor="blue" padding={1} flexDirection="column">
+          <Text color="blueBright" bold>PACKAGE RELEASE CANDIDATES</Text>
+          {snapshot.packages.map((pkg) => (
+            <Box key={pkg.name} justifyContent="space-between">
+              <Text color={pkg.present ? 'green' : 'red'}>
+                {pkg.present ? '✓' : '✗'} {pkg.name.padEnd(30)}
+              </Text>
+              <Text color="gray">{pkg.present ? formatBytes(pkg.sizeBytes).padStart(9) : 'missing'.padStart(9)}</Text>
+              <Text color={pkg.publishable ? 'cyan' : 'yellow'}> {pkg.publishable ? 'npm' : 'internal'}</Text>
+            </Box>
+          ))}
+        </Box>
+
+        <Box width={colWidth} borderStyle="single" borderColor="green" padding={1} flexDirection="column">
+          <Text color="greenBright" bold>ACTIONS</Text>
+          <Text color="cyan">/automation</Text>
+          <Text color="gray"> - Refresh loop telemetry</Text>
+          <Text color="cyan">/status</Text>
+          <Text color="gray"> - API and release readiness</Text>
+          <Text color="cyan">/release-gate</Text>
+          <Text color="gray"> - Gate condition and blockers</Text>
+          <Text color="cyan">/help</Text>
+          <Text color="gray"> - Command list</Text>
+          <Box marginTop={1}>
+            <Text color="yellow">npm publish waits on npm auth. Solana deploy waits on funding and warning cleanup.</Text>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+const AutomationStatusCard: React.FC<{ title: string; borderColor: string; children: React.ReactNode }> = ({
+  title,
+  borderColor,
+  children,
+}) => (
+  <Box borderStyle="single" borderColor={borderColor as any} padding={1} flexDirection="column" marginBottom={1}>
+    <Text color={borderColor as any} bold>{title}</Text>
+    {children}
+  </Box>
+);
+
+const StatusLine: React.FC<{ label: string; ok: boolean }> = ({ label, ok }) => (
+  <Box justifyContent="space-between">
+    <Text color="gray">{label}:</Text>
+    <Text color={ok ? 'green' : 'yellow'}>{ok ? 'READY' : 'BLOCKED'}</Text>
+  </Box>
+);
+
+function statusColor(status: AutomationLoopStatus): string {
+  if (status === 'live') return 'green';
+  if (status === 'ready') return 'cyan';
+  if (status === 'blocked') return 'red';
+  return 'yellow';
+}
+
+function statusGlyph(status: AutomationLoopStatus): string {
+  if (status === 'live') return '●';
+  if (status === 'ready') return '◆';
+  if (status === 'blocked') return '■';
+  return '◐';
+}
+
+function shorten(value: string): string {
+  return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS

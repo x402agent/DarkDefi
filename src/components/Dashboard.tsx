@@ -8,6 +8,8 @@ import { Panel, MarketPanel, WalletPanel, NewsPanel, AgentPanel, StatsPanel, Cha
 import { StatusBar, ApiStatusPanel } from './StatusBar.js';
 import { Terminal, QuickCommands } from './Terminal.js';
 import type { TerminalMessage } from './Terminal.js';
+import type { DarkDefiAutomationSnapshot } from '../services/darkdefi-automation.js';
+import { formatBytes } from '../services/darkdefi-automation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -53,6 +55,7 @@ interface DashboardState {
   }>;
   priceHistory: number[];
   messages: TerminalMessage[];
+  automation?: DarkDefiAutomationSnapshot;
 }
 
 interface DashboardProps {
@@ -126,7 +129,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ state, onCommand, isProces
           <ChartPanel title="SOL/USD" data={state.priceHistory} height={4} color="cyan" />
         </Box>
         <Box width="25%">
-          <ApiStatusPanel apis={state.apis} />
+          {state.automation ? <AutomationMiniPanel automation={state.automation} /> : <ApiStatusPanel apis={state.apis} />}
         </Box>
       </Box>
 
@@ -141,6 +144,36 @@ export const Dashboard: React.FC<DashboardProps> = ({ state, onCommand, isProces
         </Text>
       </Box>
     </Box>
+  );
+};
+
+const AutomationMiniPanel: React.FC<{ automation: DarkDefiAutomationSnapshot }> = ({ automation }) => {
+  const live = automation.loops.filter((loop) => loop.status === 'live').length;
+  const ready = automation.loops.filter((loop) => loop.status === 'ready').length;
+  const blocked = automation.loops.filter((loop) => loop.status === 'blocked').length;
+
+  return (
+    <Panel title="AUTOMATION" accentColor="cyan">
+      <Box justifyContent="space-between">
+        <Text color="gray">Live:</Text>
+        <Text color="green">{live}</Text>
+      </Box>
+      <Box justifyContent="space-between">
+        <Text color="gray">Ready:</Text>
+        <Text color="cyan">{ready}</Text>
+      </Box>
+      <Box justifyContent="space-between">
+        <Text color="gray">Blocked:</Text>
+        <Text color={blocked > 0 ? 'yellow' : 'green'}>{blocked}</Text>
+      </Box>
+      <Text color="gray">{'─'.repeat(22)}</Text>
+      {automation.packages.slice(0, 3).map((pkg) => (
+        <Box key={pkg.name} justifyContent="space-between">
+          <Text color={pkg.present ? 'green' : 'red'}>{pkg.present ? '✓' : '✗'} {pkg.name.replace('@', '').slice(0, 14)}</Text>
+          <Text color="gray">{pkg.present ? formatBytes(pkg.sizeBytes) : 'missing'}</Text>
+        </Box>
+      ))}
+    </Panel>
   );
 };
 

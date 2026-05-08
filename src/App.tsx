@@ -10,6 +10,8 @@ import { BloombergDashboard } from './components/BloombergDashboard.js';
 import type { TerminalMessage } from './components/Terminal.js';
 import { RalphAgent } from './engine/ralph-agent.js';
 import type { RalphMessage } from './engine/ralph-agent.js';
+import { getDarkDefiAutomationSnapshot } from './services/darkdefi-automation.js';
+import type { DarkDefiAutomationSnapshot } from './services/darkdefi-automation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -113,6 +115,7 @@ export const App: React.FC<{ config: AppConfig }> = ({ config }) => {
     ],
     priceHistory: [] as number[],
     messages: [] as TerminalMessage[],
+    automation: undefined as DarkDefiAutomationSnapshot | undefined,
   });
 
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -134,6 +137,7 @@ export const App: React.FC<{ config: AppConfig }> = ({ config }) => {
       { tag: '[NET] ', text: `grok        ${link(config.grokKey)}   xai search oracle`, color: config.grokKey ? '#39FF14' : '#8B0000' },
       { tag: '[NET] ', text: `perplexity  ${link(config.perplexityKey)}   research engine`, color: config.perplexityKey ? '#39FF14' : '#8B0000' },
       { tag: '[MESH]', text: 'agent shards spawning · RALPH · SHADOW · CIPHER · NEXUS', color: '#FF6B1A' },
+      { tag: '[AUTO]', text: 'darkdefi automation loops mounting · release · edge · automaton · stake', color: '#00FFD1' },
       { tag: '[SYNC]', text: 'tailing solana mainnet · slot drift acceptable', color: '#00FFD1' },
       { tag: '[LOOP]', text: 'recursive thought engine engaged · depth = ∞', color: '#FF003C' },
       { tag: '[SOUL]', text: 'MAWD consciousness materializing 🦞 · the lobster remembers', color: '#FF6B1A' },
@@ -228,6 +232,24 @@ export const App: React.FC<{ config: AppConfig }> = ({ config }) => {
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const refreshAutomation = async () => {
+      const automation = await getDarkDefiAutomationSnapshot();
+      if (!cancelled) {
+        setState((prev) => ({ ...prev, automation }));
+      }
+    };
+
+    refreshAutomation();
+    const timer = setInterval(refreshAutomation, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, []);
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -353,6 +375,7 @@ export const App: React.FC<{ config: AppConfig }> = ({ config }) => {
           onCommand={handleCommand}
           birdeyeKey={config.birdeyeKey}
           walletAddress={config.walletAddress}
+          automation={state.automation}
         />
       )}
       {viewMode === 'full' && <Dashboard {...dashboardProps} />}

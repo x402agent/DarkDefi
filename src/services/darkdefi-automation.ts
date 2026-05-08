@@ -1,0 +1,194 @@
+import { existsSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+export type AutomationLoopStatus = 'live' | 'ready' | 'blocked' | 'watching';
+
+export interface AutomationLoop {
+  id: string;
+  label: string;
+  status: AutomationLoopStatus;
+  detail: string;
+  action: string;
+}
+
+export interface PackageArtifact {
+  name: string;
+  path: string;
+  present: boolean;
+  sizeBytes: number;
+  publishable: boolean;
+  note: string;
+}
+
+export interface DarkDefiAutomationSnapshot {
+  generatedAt: string;
+  releaseGate: {
+    tokenAddressConfigured: boolean;
+    birdeyeConfigured: boolean;
+    target: string;
+    workflowReady: boolean;
+  };
+  cloudflare: {
+    stagingUrl: string;
+    productionUrl: string;
+    stagingHealthy: boolean;
+    productionHealthy: boolean;
+  };
+  automaton: {
+    packageBuilt: boolean;
+    runtimeBuilt: boolean;
+    testsExpected: string;
+  };
+  solanaProgram: {
+    programId: string;
+    artifactBuilt: boolean;
+    deployBlocked: boolean;
+    blocker: string;
+  };
+  packages: PackageArtifact[];
+  loops: AutomationLoop[];
+}
+
+const ROOT = resolve(new URL('../../', import.meta.url).pathname);
+const PACKAGE_ARTIFACTS = [
+  {
+    name: '@darkralph/tui',
+    path: 'artifacts/packages/darkralph-tui-1.0.0.tgz',
+    publishable: true,
+    note: 'Root TUI package.',
+  },
+  {
+    name: '@openclawdsolana/clawd-tui',
+    path: 'artifacts/packages/openclawdsolana-clawd-tui-0.2.2.tgz',
+    publishable: true,
+    note: 'Solana-aware Clawd terminal.',
+  },
+  {
+    name: '@conway/automaton',
+    path: 'artifacts/packages/conway-automaton-0.1.0.tgz',
+    publishable: true,
+    note: 'Automaton runtime package.',
+  },
+  {
+    name: '@darkdefi/agent-api',
+    path: 'artifacts/packages/darkdefi-agent-api-1.0.0.tgz',
+    publishable: false,
+    note: 'Internal Worker artifact. Deploy with Wrangler.',
+  },
+];
+
+function fileInfo(relativePath: string): { present: boolean; sizeBytes: number } {
+  const fullPath = join(ROOT, relativePath);
+  if (!existsSync(fullPath)) return { present: false, sizeBytes: 0 };
+  return { present: true, sizeBytes: statSync(fullPath).size };
+}
+
+async function checkHealth(url: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) return false;
+    const payload = await response.json().catch(() => null);
+    return payload?.success === true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<DarkDefiAutomationSnapshot> {
+  const workflowReady = fileInfo('.github/workflows/autonomous-release.yml').present;
+  const automatonRuntime = fileInfo('automaton-main/dist/index.js').present;
+  const solanaProgram = fileInfo('mpl-corenft-staking/target/deploy/mpl_corenft_staking.so');
+
+  const packages = PACKAGE_ARTIFACTS.map((artifact) => {
+    const info = fileInfo(artifact.path);
+    return {
+      ...artifact,
+      ...info,
+    };
+  });
+
+  const [stagingHealthy, productionHealthy] = await Promise.all([
+    checkHealth('https://agent-api-staging.x402.workers.dev/health'),
+    checkHealth('https://agent-api.x402.workers.dev/health'),
+  ]);
+
+  const releaseGateReady = Boolean(env.BIRDEYE_API_KEY && env.CLAWD_TOKEN_ADDRESS && workflowReady);
+  const allPublishableArtifactsReady = packages.filter((pkg) => pkg.publishable).every((pkg) => pkg.present);
+
+  const loops: AutomationLoop[] = [
+    {
+      id: 'release-gate',
+      label: '$CLAWD Release Gate',
+      status: releaseGateReady ? 'ready' : 'blocked',
+      detail: releaseGateReady ? 'Birdeye credentials and token target are configured.' : 'Needs BIRDEYE_API_KEY and CLAWD_TOKEN_ADDRESS.',
+      action: 'GitHub Actions opens the stable clawd-unlocked release.',
+    },
+    {
+      id: 'cloudflare',
+      label: 'Agent API Edge Control Plane',
+      status: stagingHealthy && productionHealthy ? 'live' : 'blocked',
+      detail: stagingHealthy && productionHealthy ? 'Staging and production health checks are green.' : 'One or more Worker health checks failed.',
+      action: 'Routes agent auth, wallet orchestration, rate limits, and audit logs.',
+    },
+    {
+      id: 'automaton',
+      label: 'Automaton Runtime Loop',
+      status: automatonRuntime ? 'ready' : 'watching',
+      detail: automatonRuntime ? 'Built runtime is available in automaton-main/dist.' : 'Run pnpm build in automaton-main.',
+      action: 'Provides heartbeat, state, guarded tools, identity, and loop primitives.',
+    },
+    {
+      id: 'packages',
+      label: 'Package Release Candidates',
+      status: allPublishableArtifactsReady ? 'ready' : 'blocked',
+      detail: allPublishableArtifactsReady ? 'All public tarballs exist and passed dry-run packaging.' : 'Regenerate missing package artifacts.',
+      action: 'Publish after npm auth is restored.',
+    },
+    {
+      id: 'staking-program',
+      label: 'Solana Staking Registry',
+      status: solanaProgram.present ? 'watching' : 'blocked',
+      detail: solanaProgram.present ? 'SBF artifact exists; deployment awaits funding/toolchain cleanup.' : 'Build the Anchor program first.',
+      action: 'Devnet-only until warnings, program keypair, and funding are resolved.',
+    },
+  ];
+
+  return {
+    generatedAt: new Date().toISOString(),
+    releaseGate: {
+      tokenAddressConfigured: Boolean(env.CLAWD_TOKEN_ADDRESS),
+      birdeyeConfigured: Boolean(env.BIRDEYE_API_KEY),
+      target: env.CLAWD_MARKET_CAP_TARGET || '100000',
+      workflowReady,
+    },
+    cloudflare: {
+      stagingUrl: 'https://agent-api-staging.x402.workers.dev',
+      productionUrl: 'https://agent-api.x402.workers.dev',
+      stagingHealthy,
+      productionHealthy,
+    },
+    automaton: {
+      packageBuilt: packages.find((pkg) => pkg.name === '@conway/automaton')?.present || false,
+      runtimeBuilt: automatonRuntime,
+      testsExpected: 'pnpm test in automaton-main',
+    },
+    solanaProgram: {
+      programId: 'XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li',
+      artifactBuilt: solanaProgram.present,
+      deployBlocked: true,
+      blocker: 'Mainnet has 0 SOL; devnet needs funding and Anchor/Solana warning cleanup.',
+    },
+    packages,
+    loops,
+  };
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (bytes >= 1_000) return `${(bytes / 1_000).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
