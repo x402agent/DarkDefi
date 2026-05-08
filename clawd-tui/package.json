@@ -50,7 +50,7 @@
     "@openrouter/agent": "latest",
     "@openrouter/sdk": "^0.12.21",
     "glob": "^10.3.10",
-    "zod": "^4.3.6"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
