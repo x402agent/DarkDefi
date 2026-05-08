@@ -58,7 +58,7 @@
   },
   "devDependencies": {
     "@types/bun": "latest",
-    "@types/react": "^18.2.37",
+    "@types/react": "^19.2.14",
     "@types/figlet": "^1.5.8",
     "@types/gradient-string": "^1.1.5",
     "@types/ws": "^8.5.10",
