@@ -190,6 +190,12 @@ Local package artifacts are written under `artifacts/packages/`, which is intent
 npm publish artifacts/packages/<package>.tgz --access public
 ```
 
+If npm returns `E403` with a two-factor authentication requirement, publish with a current OTP or use a granular automation token that is allowed to publish:
+
+```bash
+NPM_CONFIG_OTP=123456 npm publish artifacts/packages/<package>.tgz --access public
+```
+
 Artifact policy:
 
 | Artifact | Status | Use |
@@ -243,7 +249,7 @@ mpl-corenft-staking/target/sbpf-solana-solana/release/mpl_corenft_staking.so
 The configured program id is:
 
 ```text
-XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li
+7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ
 ```
 
 To deploy on devnet, the deployer must have the matching program keypair for that program id and enough devnet SOL for rent and fees:
@@ -258,7 +264,7 @@ solana program deploy \
 
 If a new program keypair is generated instead, update both `declare_id!` in [mpl-corenft-staking/src/lib.rs](mpl-corenft-staking/src/lib.rs) and the matching entries in [mpl-corenft-staking/Anchor.toml](mpl-corenft-staking/Anchor.toml) before deployment.
 
-Current status: the Rust test suite passes and the program compiles locally. The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings, so treat the artifact as devnet-only until the toolchain/dependency pairing is cleaned up. Devnet deployment was blocked by insufficient devnet SOL and a rate-limited airdrop. No mainnet deployment was attempted.
+Current status: the Rust test suite passes, the program compiles locally, and the program is deployed on devnet at `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ`. The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings, so treat the artifact as devnet-only until the toolchain/dependency pairing is cleaned up. No mainnet deployment was attempted.
 
 ## Architecture
 

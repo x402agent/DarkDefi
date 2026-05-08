@@ -9,7 +9,7 @@ use error::*;
 use instructions::*;
 use state::*;
 
-declare_id!("XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li");
+declare_id!("7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ");
 
 #[program]
 pub mod mpl_corenft_staking {

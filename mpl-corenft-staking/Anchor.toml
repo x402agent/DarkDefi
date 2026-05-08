@@ -3,13 +3,13 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-mpl_corenft_staking = "XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li"
+mpl_corenft_staking = "7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ"
 
 [programs.devnet]
-mpl_corenft_staking = "XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li"
+mpl_corenft_staking = "7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ"
 
 [programs.mainnet]
-mpl_corenft_staking = "XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li"
+mpl_corenft_staking = "7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ"
 
 [registry]
 url = "https://api.apr.dev"

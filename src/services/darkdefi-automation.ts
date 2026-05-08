@@ -42,6 +42,7 @@ export interface DarkDefiAutomationSnapshot {
   solanaProgram: {
     programId: string;
     artifactBuilt: boolean;
+    devnetDeployed: boolean;
     deployBlocked: boolean;
     blocker: string;
   };
@@ -131,11 +132,37 @@ async function checkHealth(url: string): Promise<boolean> {
   }
 }
 
+async function checkDevnetProgram(programId: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch('https://api.devnet.solana.com', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'darkdefi-program-check',
+        method: 'getAccountInfo',
+        params: [programId, { encoding: 'base64' }],
+      }),
+    });
+    if (!response.ok) return false;
+    const payload = await response.json().catch(() => null) as { result?: { value?: unknown } } | null;
+    return Boolean(payload?.result?.value);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<DarkDefiAutomationSnapshot> {
   const root = findDarkDefiRoot();
   const workflowReady = fileInfo(root, '.github/workflows/autonomous-release.yml').present;
   const automatonRuntime = fileInfo(root, 'automaton-main/dist/index.js').present;
   const solanaProgram = fileInfo(root, 'mpl-corenft-staking/target/deploy/mpl_corenft_staking.so');
+  const solanaProgramId = '7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ';
 
   const packages = PACKAGE_ARTIFACTS.map((artifact) => {
     const info = fileInfo(root, artifact.path);
@@ -145,9 +172,10 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
     };
   });
 
-  const [stagingHealthy, productionHealthy] = await Promise.all([
+  const [stagingHealthy, productionHealthy, devnetProgramDeployed] = await Promise.all([
     checkHealth('https://agent-api-staging.x402.workers.dev/health'),
     checkHealth('https://agent-api.x402.workers.dev/health'),
+    checkDevnetProgram(solanaProgramId),
   ]);
 
   const releaseGateReady = Boolean(env.BIRDEYE_API_KEY && env.CLAWD_TOKEN_ADDRESS && workflowReady);
@@ -185,9 +213,9 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
     {
       id: 'staking-program',
       label: 'Solana Staking Registry',
-      status: solanaProgram.present ? 'watching' : 'blocked',
-      detail: solanaProgram.present ? 'SBF artifact exists; deployment awaits funding/toolchain cleanup.' : 'Build the Anchor program first.',
-      action: 'Devnet-only until warnings, program keypair, and funding are resolved.',
+      status: devnetProgramDeployed ? 'live' : solanaProgram.present ? 'watching' : 'blocked',
+      detail: devnetProgramDeployed ? 'Program account is live on devnet.' : solanaProgram.present ? 'SBF artifact exists; devnet deployment is pending.' : 'Build the Anchor program first.',
+      action: 'Mainnet remains blocked until SBF warnings are resolved and a funded authority is selected.',
     },
   ];
 
@@ -211,10 +239,13 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
       testsExpected: 'pnpm test in automaton-main',
     },
     solanaProgram: {
-      programId: 'XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li',
+      programId: solanaProgramId,
       artifactBuilt: solanaProgram.present,
+      devnetDeployed: devnetProgramDeployed,
       deployBlocked: true,
-      blocker: 'Mainnet has 0 SOL; devnet needs funding and Anchor/Solana warning cleanup.',
+      blocker: devnetProgramDeployed
+        ? 'Devnet is deployed. Mainnet remains blocked by SBF undefined-syscall warnings and 0 SOL mainnet balance.'
+        : 'Devnet deployment pending. Mainnet remains blocked by SBF undefined-syscall warnings and 0 SOL mainnet balance.',
     },
     packages,
     loops,

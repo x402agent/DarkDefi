@@ -7,7 +7,7 @@ The program records which owner staked which asset and collection, tracks global
 ## Program
 
 ```text
-Program ID: XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li
+Program ID: 7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ
 Cluster config: devnet
 Framework: Anchor 0.32.1
 ```
@@ -64,14 +64,15 @@ solana program deploy \
 Verify:
 
 ```bash
-solana program show XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li --url devnet
+solana program show 7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ --url devnet
 ```
 
 ## Current Status
 
 - `cargo test` passes.
 - SBF build completes.
-- Devnet deployment was attempted but blocked by insufficient devnet SOL and rate-limited airdrop.
+- Devnet deployment uses `target/deploy/mpl_corenft_staking-keypair.json`, whose public key matches the declared program id.
+- Devnet deployment is live at `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ`.
 - No mainnet deployment has been attempted.
 - The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings. Treat artifacts as devnet-only until the toolchain pairing is cleaned up and runtime behavior is validated.
 
