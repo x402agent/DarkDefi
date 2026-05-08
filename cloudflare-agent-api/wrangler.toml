@@ -5,7 +5,8 @@
 
 name = "agent-api"
 main = "src/index.ts"
-account_id = "18ed6c94a5311ad325315a5cd8bee8cd"
+# Open-source template: set this to your Cloudflare account id before deploy.
+account_id = "YOUR_CLOUDFLARE_ACCOUNT_ID"
 compatibility_date = "2024-01-01"
 compatibility_flags = ["nodejs_compat"]
 
@@ -15,18 +16,18 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "agent-db"
-database_id = "eb867409-75d6-4744-af17-4a7ec8b7a631"
+database_id = "YOUR_PRODUCTION_D1_DATABASE_ID"
 
 # ─────────────────────────────────────────────────
 # KV Namespace for Sessions & Rate Limiting
 # ─────────────────────────────────────────────────
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "7c14e40fc52c4167aea6b2a2a888c920"
+id = "YOUR_PRODUCTION_SESSIONS_KV_ID"
 
 [[kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "5d2c8f3df99c4d3c8af746371d20b5ec"
+id = "YOUR_PRODUCTION_RATE_LIMITS_KV_ID"
 
 # ─────────────────────────────────────────────────
 # Environment Variables (Secrets)
@@ -63,12 +64,12 @@ vars = { ENVIRONMENT = "staging", CORS_ORIGIN = "*" }
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "agent-db-staging"
-database_id = "97f4c8bf-d454-4c0d-a306-a0e506a11930"
+database_id = "YOUR_STAGING_D1_DATABASE_ID"
 
 [[env.staging.kv_namespaces]]
 binding = "SESSIONS"
-id = "c57cb6adc8b14c0895e24451bf4a8b2b"
+id = "YOUR_STAGING_SESSIONS_KV_ID"
 
 [[env.staging.kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "2ae81ae8c1914f799808bd88661aaa5d"
+id = "YOUR_STAGING_RATE_LIMITS_KV_ID"

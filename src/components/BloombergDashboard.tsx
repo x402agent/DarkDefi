@@ -574,7 +574,7 @@ const AutomationView: React.FC<{
           <AutomationStatusCard title="EDGE API" borderColor="cyan">
             <StatusLine label="Staging" ok={snapshot.cloudflare.stagingHealthy} />
             <StatusLine label="Production" ok={snapshot.cloudflare.productionHealthy} />
-            <Text color="gray">agent-api.x402.workers.dev</Text>
+            <Text color="gray">{shorten(snapshot.cloudflare.productionUrl, 36)}</Text>
           </AutomationStatusCard>
 
           <AutomationStatusCard title="SOLANA" borderColor="magenta">
@@ -650,7 +650,8 @@ function statusGlyph(status: AutomationLoopStatus): string {
   return '◐';
 }
 
-function shorten(value: string): string {
+function shorten(value: string, maxLength = 12): string {
+  if (value.length <= maxLength) return value;
   return `${value.slice(0, 4)}...${value.slice(-4)}`;
 }
 

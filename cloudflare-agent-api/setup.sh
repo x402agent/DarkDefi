@@ -12,38 +12,34 @@ echo "║  AI AGENT API - Cloudflare Workers Setup                   ║"
 echo "╚════════════════════════════════════════════════════════════╝"
 echo ""
 
-# Check if wrangler is installed
-if ! command -v wrangler &> /dev/null; then
-    echo "❌ Wrangler CLI not found. Installing..."
-    npm install -g wrangler
-fi
-
-# Check if logged in
-echo "🔐 Checking Cloudflare authentication..."
-if ! wrangler whoami &> /dev/null; then
-    echo "Please login to Cloudflare:"
-    wrangler login
-fi
-
 echo ""
 echo "📦 Installing dependencies..."
 npm install
 
+WRANGLER="npx wrangler"
+
+# Check if logged in
+echo "🔐 Checking Cloudflare authentication..."
+if ! $WRANGLER whoami &> /dev/null; then
+    echo "Please login to Cloudflare:"
+    $WRANGLER login
+fi
+
 echo ""
 echo "🗄️  Creating D1 Database..."
-DB_OUTPUT=$(wrangler d1 create agent-db 2>&1 || true)
+DB_OUTPUT=$($WRANGLER d1 create agent-db 2>&1 || true)
 
 # Extract database ID
 DB_ID=$(echo "$DB_OUTPUT" | grep -o 'database_id = "[^"]*"' | cut -d'"' -f2)
 
 if [ -z "$DB_ID" ]; then
     echo "⚠️  Database may already exist. Trying to get existing ID..."
-    DB_ID=$(wrangler d1 list | grep agent-db | awk '{print $1}' || echo "")
+    DB_ID=$($WRANGLER d1 list | grep agent-db | awk '{print $1}' || echo "")
 fi
 
 if [ -z "$DB_ID" ]; then
     echo "❌ Could not get database ID. Please create manually:"
-    echo "   wrangler d1 create agent-db"
+    echo "   npx wrangler d1 create agent-db"
     exit 1
 fi
 
@@ -53,23 +49,23 @@ echo ""
 echo "📦 Creating KV Namespaces..."
 
 # Create Sessions KV
-SESSIONS_OUTPUT=$(wrangler kv:namespace create SESSIONS 2>&1 || true)
+SESSIONS_OUTPUT=$($WRANGLER kv:namespace create SESSIONS 2>&1 || true)
 SESSIONS_ID=$(echo "$SESSIONS_OUTPUT" | grep -o 'id = "[^"]*"' | cut -d'"' -f2)
 
 if [ -z "$SESSIONS_ID" ]; then
     echo "⚠️  Sessions KV may already exist. Trying to get existing ID..."
-    SESSIONS_ID=$(wrangler kv:namespace list | grep -A1 "SESSIONS" | grep id | awk -F'"' '{print $4}' || echo "")
+    SESSIONS_ID=$($WRANGLER kv:namespace list | grep -A1 "SESSIONS" | grep id | awk -F'"' '{print $4}' || echo "")
 fi
 
 echo "✅ Sessions KV ID: $SESSIONS_ID"
 
 # Create Rate Limits KV
-RATE_OUTPUT=$(wrangler kv:namespace create RATE_LIMITS 2>&1 || true)
+RATE_OUTPUT=$($WRANGLER kv:namespace create RATE_LIMITS 2>&1 || true)
 RATE_ID=$(echo "$RATE_OUTPUT" | grep -o 'id = "[^"]*"' | cut -d'"' -f2)
 
 if [ -z "$RATE_ID" ]; then
     echo "⚠️  Rate Limits KV may already exist. Trying to get existing ID..."
-    RATE_ID=$(wrangler kv:namespace list | grep -A1 "RATE_LIMITS" | grep id | awk -F'"' '{print $4}' || echo "")
+    RATE_ID=$($WRANGLER kv:namespace list | grep -A1 "RATE_LIMITS" | grep id | awk -F'"' '{print $4}' || echo "")
 fi
 
 echo "✅ Rate Limits KV ID: $RATE_ID"
@@ -79,15 +75,15 @@ echo "📝 Updating wrangler.toml..."
 
 # Update wrangler.toml with actual IDs
 if [ -n "$DB_ID" ]; then
-    sed -i.bak "s/YOUR_DATABASE_ID_HERE/$DB_ID/g" wrangler.toml
+    sed -i.bak "s/YOUR_PRODUCTION_D1_DATABASE_ID/$DB_ID/g" wrangler.toml
 fi
 
 if [ -n "$SESSIONS_ID" ]; then
-    sed -i.bak "s/YOUR_KV_ID_HERE/$SESSIONS_ID/g" wrangler.toml
+    sed -i.bak "s/YOUR_PRODUCTION_SESSIONS_KV_ID/$SESSIONS_ID/g" wrangler.toml
 fi
 
 if [ -n "$RATE_ID" ]; then
-    sed -i.bak "s/YOUR_RATE_LIMIT_KV_ID_HERE/$RATE_ID/g" wrangler.toml
+    sed -i.bak "s/YOUR_PRODUCTION_RATE_LIMITS_KV_ID/$RATE_ID/g" wrangler.toml
 fi
 
 rm -f wrangler.toml.bak
@@ -96,17 +92,17 @@ echo "✅ wrangler.toml updated"
 
 echo ""
 echo "🗃️  Running database migrations..."
-wrangler d1 execute agent-db --remote --file=./schema.sql
-wrangler d1 execute agent-db --remote --file=./schema-deployments.sql
+$WRANGLER d1 execute agent-db --remote --file=./schema.sql
+$WRANGLER d1 execute agent-db --remote --file=./schema-deployments.sql
 
 echo ""
 echo "🔑 Setting up secrets..."
 echo "Please enter your Crossmint Server-side API Key:"
-wrangler secret put CROSSMINT_SERVERSIDE_API_KEY
+$WRANGLER secret put CROSSMINT_SERVERSIDE_API_KEY
 
 echo ""
 echo "🚀 Deploying to Cloudflare Workers..."
-wrangler deploy --env=""
+$WRANGLER deploy --env=""
 
 echo ""
 echo "╔════════════════════════════════════════════════════════════╗"

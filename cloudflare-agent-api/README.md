@@ -66,16 +66,14 @@ wrangler kv:namespace create SESSIONS --env staging
 wrangler kv:namespace create RATE_LIMITS --env staging
 ```
 
-Copy the generated IDs into [wrangler.toml](./wrangler.toml).
+Copy the generated account, D1, and KV IDs into [wrangler.toml](./wrangler.toml). The checked-in file is an open-source template and intentionally uses placeholders instead of account-specific identifiers.
 
-Current configured resources:
+Configured resources should look like this:
 
 | Environment | Worker | D1 | Sessions KV | Rate-limit KV |
 | --- | --- | --- | --- | --- |
-| Production | `agent-api` | `agent-db` (`eb867409-75d6-4744-af17-4a7ec8b7a631`) | `SESSIONS` (`7c14e40fc52c4167aea6b2a2a888c920`) | `RATE_LIMITS` (`5d2c8f3df99c4d3c8af746371d20b5ec`) |
-| Staging | `agent-api-staging` | `agent-db-staging` (`97f4c8bf-d454-4c0d-a306-a0e506a11930`) | `staging-SESSIONS` (`c57cb6adc8b14c0895e24451bf4a8b2b`) | `staging-RATE_LIMITS` (`2ae81ae8c1914f799808bd88661aaa5d`) |
-
-Production and staging use separate KV namespaces and separate D1 databases in the configured Cloudflare account `18ed6c94a5311ad325315a5cd8bee8cd`.
+| Production | `agent-api` | `agent-db` | `SESSIONS` | `RATE_LIMITS` |
+| Staging | `agent-api-staging` | `agent-db-staging` | `staging-SESSIONS` | `staging-RATE_LIMITS` |
 
 ## Database Migrations
 
@@ -132,8 +130,8 @@ npm run deploy:production
 Live deployments:
 
 ```text
-Staging:    https://agent-api-staging.gimmetheschrute.workers.dev
-Production: https://agent-api.gimmetheschrute.workers.dev
+Staging:    https://agent-api-staging.<subdomain>.workers.dev
+Production: https://agent-api.<subdomain>.workers.dev
 ```
 
 Monitor:
@@ -202,7 +200,7 @@ X-Agent-Session: agent_...
 ## Example
 
 ```bash
-API="https://agent-api.gimmetheschrute.workers.dev"
+API="https://agent-api.<subdomain>.workers.dev"
 
 curl -s "$API/health"
 curl -s "$API/api/agents/info"
@@ -215,7 +213,7 @@ curl -s -X POST "$API/api/agents/register" \
 
 Save the returned API key once. It cannot be recovered later.
 
-Expected live status as of this checkout:
+Expected live status after deployment:
 
 ```text
 Staging health:    success=true, environment=staging

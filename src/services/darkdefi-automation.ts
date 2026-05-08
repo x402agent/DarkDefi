@@ -76,6 +76,8 @@ const PACKAGE_ARTIFACTS = [
     note: 'Internal Worker artifact. Deploy with Wrangler.',
   },
 ];
+const DEFAULT_STAGING_AGENT_API_URL = 'https://agent-api-staging.example.workers.dev';
+const DEFAULT_PRODUCTION_AGENT_API_URL = 'https://agent-api.example.workers.dev';
 
 function hasRepoMarkers(candidate: string): boolean {
   return (
@@ -163,6 +165,8 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
   const automatonRuntime = fileInfo(root, 'automaton-main/dist/index.js').present;
   const solanaProgram = fileInfo(root, 'mpl-corenft-staking/target/deploy/mpl_corenft_staking.so');
   const solanaProgramId = '7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ';
+  const stagingAgentApiUrl = env.DARKDEFI_AGENT_API_STAGING_URL || DEFAULT_STAGING_AGENT_API_URL;
+  const productionAgentApiUrl = env.DARKDEFI_AGENT_API_PRODUCTION_URL || DEFAULT_PRODUCTION_AGENT_API_URL;
 
   const packages = PACKAGE_ARTIFACTS.map((artifact) => {
     const info = fileInfo(root, artifact.path);
@@ -173,8 +177,8 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
   });
 
   const [stagingHealthy, productionHealthy, devnetProgramDeployed] = await Promise.all([
-    checkHealth('https://agent-api-staging.gimmetheschrute.workers.dev/health'),
-    checkHealth('https://agent-api.gimmetheschrute.workers.dev/health'),
+    checkHealth(`${stagingAgentApiUrl}/health`),
+    checkHealth(`${productionAgentApiUrl}/health`),
     checkDevnetProgram(solanaProgramId),
   ]);
 
@@ -228,8 +232,8 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
       workflowReady,
     },
     cloudflare: {
-      stagingUrl: 'https://agent-api-staging.gimmetheschrute.workers.dev',
-      productionUrl: 'https://agent-api.gimmetheschrute.workers.dev',
+      stagingUrl: stagingAgentApiUrl,
+      productionUrl: productionAgentApiUrl,
       stagingHealthy,
       productionHealthy,
     },

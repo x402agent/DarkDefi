@@ -14,6 +14,7 @@
   <a href="#deployment">Deployment</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#interoperability">Interoperability</a> •
+  <a href="#open-source-safety">Open Source Safety</a> •
   <a href="#contributing">Contributing</a> •
   <a href="#security">Security</a>
 </p>
@@ -223,11 +224,11 @@ Required Cloudflare configuration is managed by `wrangler.toml`, D1 setup comman
 Current Cloudflare deployment:
 
 ```text
-Staging:    https://agent-api-staging.gimmetheschrute.workers.dev
-Production: https://agent-api.gimmetheschrute.workers.dev
+Staging:    https://agent-api-staging.<subdomain>.workers.dev
+Production: https://agent-api.<subdomain>.workers.dev
 ```
 
-Both `/health` endpoints have been verified. The account is currently at its D1 database limit, so staging uses isolated KV namespaces but temporarily shares the configured `agent-db` D1 database until an unused D1 database is deleted or the account limit is raised.
+Both environments should pass `/health` after Wrangler resources and secrets are configured. The checked-in Wrangler config is an open-source template; keep account-specific IDs in local configuration and Cloudflare, not in public commits.
 
 ### Solana Program
 
@@ -329,6 +330,12 @@ DarkDefi implements multiple security measures:
 - **Audit Logging**: Comprehensive logging for all operations
 
 See [SECURITY.md](SECURITY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for details.
+
+## Open Source Safety
+
+This repository is prepared to be public: local secrets, deploy state, generated artifacts, dependency folders, build outputs, and Solana keypairs are ignored. Cloudflare configuration is checked in as a template with placeholder resource IDs.
+
+Before publishing a release, run the checklist in [docs/OPEN_SOURCE_RELEASE.md](docs/OPEN_SOURCE_RELEASE.md).
 
 ## Contributing
 
