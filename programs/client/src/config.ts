@@ -28,10 +28,10 @@ export const CLAWD_STAKE_PROGRAM_ID = '5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJ
 /** DarkDefi MPL Core staking registry */
 export const MPL_CORENFT_STAKING_PROGRAM_ID = '7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ';
 
-/** Agent minter reference program. Not deployed by the DarkDefi devnet release. */
+/** Agent minter reference program. Deployed on devnet and mainnet-beta as of 2026-05-08. */
 export const AGENT_MINTER_PROGRAM_ID = 'agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ';
 
-/** Solana GPT oracle reference program. Not deployed by the DarkDefi devnet release. */
+/** Solana GPT oracle reference program. Deployed on devnet and mainnet-beta as of 2026-05-08. */
 export const SOLANA_GPT_ORACLE_PROGRAM_ID = 'LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab';
 
 /** ORE Mining Protocol v2 */
