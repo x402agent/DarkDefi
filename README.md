@@ -2,15 +2,20 @@
   <img src="./assets/darkdefi.svg" alt="DarkDefi animated banner" width="100%" />
 </p>
 
+<p align="center">
+  <img src="./assets/cypherpunk-lobster-release.svg" alt="DarkDefi cypherpunk lobster countdown banner" width="100%" />
+</p>
+
 <h1 align="center">DarkDefi</h1>
 
 <p align="center">
-  <strong>the future is on Solana.</strong>
+  <strong>cypherpunk lobster automation on Solana.</strong>
 </p>
 
 <p align="center">
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
+  <a href="#420-release-window">4:20 Release</a> •
   <a href="#packages">Packages</a> •
   <a href="#deployment">Deployment</a> •
   <a href="#codebase-map">Codebase Map</a> •
@@ -31,7 +36,7 @@
 
 ---
 
-DarkDefi is the private convergence layer for Dark Ralph, Clawd commit context, Solana market intelligence, and autonomous release control.
+DarkDefi is the cypherpunk lobster release machine for Dark Ralph, Clawd commit context, Solana market intelligence, and autonomous release control.
 
 It watches.  
 It orients.  
@@ -39,9 +44,21 @@ It waits.
 
 When `$CLAWD` reaches a `$100,000` market cap through Birdeye data, the release gate opens autonomously.
 
+## 4:20 Release Window
+
+The public lobster launch is set for:
+
+```text
+May 8, 2026 at 4:20 PM Eastern
+May 8, 2026 at 20:20 UTC
+```
+
+GitHub READMEs do not run JavaScript, so the animated countdown lives as a GitHub-safe SVG banner above. The executable release timer lives in `.github/workflows/cypherpunk-lobster-release.yml` and is guarded to this exact date.
+
 ## Features
 
 - **Autonomous release control**: Market-cap gated GitHub release workflow
+- **Cypherpunk lobster release window**: One-time 4:20 PM Eastern GitHub release automation
 - **Fail-closed market data**: Birdeye checks reject missing secrets, invalid targets, malformed token addresses, bad payloads, timeouts, and unusable market-cap fields
 - **Stable release artifact**: A single `clawd-unlocked` tag prevents repeated scheduled releases after the threshold is crossed
 - **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, external edge health endpoints, package artifacts, automaton runtime, and Solana program state
