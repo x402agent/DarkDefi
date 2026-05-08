@@ -580,6 +580,13 @@ const AutomationView: React.FC<{
           <AutomationStatusCard title="SOLANA" borderColor="magenta">
             <StatusLine label="SBF Artifact" ok={snapshot.solanaProgram.artifactBuilt} />
             <StatusLine label="Mainnet Deploy" ok={!snapshot.solanaProgram.deployBlocked} />
+            {snapshot.solanaPrograms.slice(0, 4).map((programInfo) => (
+              <StatusLine
+                key={programInfo.name}
+                label={programInfo.name.slice(0, 18)}
+                ok={programInfo.devnetDeployed}
+              />
+            ))}
             <Text color="yellow">{snapshot.solanaProgram.blocker}</Text>
           </AutomationStatusCard>
         </Box>

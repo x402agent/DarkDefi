@@ -16,6 +16,7 @@
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
   <a href="#420-release-window">4:20 Release</a> •
+  <a href="#solana-programs">Solana Programs</a> •
   <a href="#packages">Packages</a> •
   <a href="#deployment">Deployment</a> •
   <a href="#codebase-map">Codebase Map</a> •
@@ -63,6 +64,7 @@ GitHub READMEs do not run JavaScript, so the animated countdown lives as a GitHu
 - **Stable release artifact**: A single `clawd-unlocked` tag prevents repeated scheduled releases after the threshold is crossed
 - **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, external edge health endpoints, package artifacts, automaton runtime, and Solana program state
 - **Solana integration**: Native support for Solana token intelligence and program references
+- **Program mesh client**: Frontend-safe devnet program IDs, Solscan links, deployment checks, and PDA helpers
 - **Agentic architecture**: Autonomous loop primitives, terminal interfaces, and deployable API surfaces
 - **Security baseline**: CI, CodeQL, Dependabot, CODEOWNERS, responsible disclosure policy, and threat model
 
@@ -143,7 +145,7 @@ Current loop states are intentionally conservative:
 | `Agent API Edge Control Plane` | Optional staging and production edge `/health` checks return success when URLs are configured. |
 | `Automaton Runtime Loop` | `automaton-main/dist/index.js` exists after `pnpm build`. |
 | `Package Release Candidates` | Public tarballs exist under `artifacts/packages/`. |
-| `Solana Staking Registry` | SBF artifact exists and the devnet program account is live; mainnet remains blocked until funding and toolchain warnings are resolved. |
+| `Solana Program Mesh` | Deployable program accounts are checked on devnet and surfaced in the TUI automation view. |
 
 ### Autonomous Release Gate
 
@@ -178,7 +180,55 @@ Subsystem verification:
 ```bash
 cd automaton-main && pnpm test && pnpm build
 cd ../clawd-tui && npm run typecheck
+cd ../programs && cargo check
+cd client && npm run build
 ```
+
+## Solana Programs
+
+DarkDefi treats `programs/` as the canonical Solana workspace and exposes frontend communication helpers from `src/services/solana-programs.ts`.
+
+| Surface | Path | Program ID | Devnet status | Notes |
+| --- | --- | --- | --- | --- |
+| Solana AI inference | `programs/solana-ai-inference/` | `3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc` | Built, not deployed | SBF artifact exists; deploy blocked by devnet funding. |
+| Clawd stake | `programs/clawd-stake/` | `5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn` | Live | Reward/position staking protocol deployed on devnet. |
+| MPL Core NFT staking | `programs/mpl-corenft-staking/` and `mpl-corenft-staking/` | `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ` | Live | DarkDefi staking registry deployed on devnet. |
+| Agent minter | `programs/agent-minter/` | `agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ` | Reference live account | CPI minter reference; not redeployed by this release. |
+| Solana GPT oracle | `programs/solana-gpt-oracle/` and `programs/llm_oracle/` | `LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab` | Reference live account | Oracle program plus off-chain listener; not redeployed by this release. |
+| Metaplex Token Metadata | `programs/mpl-token-metadata-main/` | `metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s` | Official program | Vendored reference only; do not redeploy under DarkDefi. |
+| Program client | `programs/client/` | Uses IDs above | Build passes | TypeScript SDK for AI inference and ORE surfaces. |
+
+Frontend and TUI consumers should import the public client helpers:
+
+```ts
+import {
+  DARKDEFI_PROGRAM_IDS,
+  createDarkDefiProgramConnection,
+  deriveClawdStakePoolPda,
+  deriveSolanaAiConfigPda,
+  getDarkDefiProgramStatuses,
+} from '@darkralph/tui';
+```
+
+Devnet deployment commands:
+
+```bash
+cd programs
+cargo check
+cargo build-sbf --manifest-path Cargo.toml
+
+solana program deploy target/deploy/clawd_stake.so \
+  --program-id target/deploy/clawd_stake-keypair.json \
+  --url devnet \
+  --upgrade-authority ~/.config/solana/id.json
+
+solana program deploy target/deploy/solana_ai_inference.so \
+  --program-id target/deploy/solana_ai_inference-keypair.json \
+  --url devnet \
+  --upgrade-authority ~/.config/solana/id.json
+```
+
+Current deployment note: `clawd-stake` and `mpl-corenft-staking` are live on devnet. `solana-ai-inference` is built but still needs enough devnet SOL for rent before deployment can complete. The current SBF toolchain emits unresolved-syscall warnings, so all new program artifacts remain devnet-only until that toolchain/dependency pairing is cleaned up.
 
 ## Packages
 
@@ -298,6 +348,7 @@ Current status: the Rust test suite passes, the program compiles locally, and th
 | `automaton-main/packages/cli/` | Workspace CLI wrapper and operational commands. | Workspace source; not separately packed yet. |
 | `clawd-code-cli/` | Integration slot for the Clawd operator CLI source package. | README-only in this checkout. |
 | `clawd-tui/src/` | Solana-aware Clawd CLI with Birdeye, Helius, OpenRouter/DeepSeek, OAuth, renderer, session, and guarded local file/shell tools. | Public package source for `@openclawdsolana/clawd-tui`. |
+| `programs/` | Anchor workspace, program references, and TypeScript Solana client. | Canonical devnet program mesh; keep `target/`, keypairs, and generated outputs ignored. |
 | `docs/` | Birdeye integration, interoperability contract, open-source release checklist, threat model, and public article draft. | Public documentation surface. |
 | `mpl-corenft-staking/src/` | Anchor staking registry instructions, state, constants, and errors. | Devnet reference program; keep deploy keypairs ignored. |
 | `mpp/` | Solana payment package reference artifacts and generated HTML asset source. | Review tarballs before release attachments. |

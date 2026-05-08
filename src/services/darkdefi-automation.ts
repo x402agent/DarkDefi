@@ -20,6 +20,16 @@ export interface PackageArtifact {
   note: string;
 }
 
+export interface SolanaProgramDeployment {
+  name: string;
+  programId: string;
+  artifactPath?: string;
+  artifactBuilt: boolean;
+  devnetDeployed: boolean;
+  deployable: boolean;
+  note: string;
+}
+
 export interface DarkDefiAutomationSnapshot {
   generatedAt: string;
   releaseGate: {
@@ -46,6 +56,7 @@ export interface DarkDefiAutomationSnapshot {
     deployBlocked: boolean;
     blocker: string;
   };
+  solanaPrograms: SolanaProgramDeployment[];
   packages: PackageArtifact[];
   loops: AutomationLoop[];
 }
@@ -72,6 +83,48 @@ const PACKAGE_ARTIFACTS = [
 ];
 const DEFAULT_STAGING_AGENT_API_URL = 'https://agent-api-staging.example.workers.dev';
 const DEFAULT_PRODUCTION_AGENT_API_URL = 'https://agent-api.example.workers.dev';
+
+const SOLANA_PROGRAMS = [
+  {
+    name: 'solana-ai-inference',
+    programId: '3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc',
+    artifactPath: 'programs/target/deploy/solana_ai_inference.so',
+    deployable: true,
+    note: 'AI inference registry and request protocol. Devnet deployment needs about 3 SOL rent.',
+  },
+  {
+    name: 'clawd-stake',
+    programId: '5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn',
+    artifactPath: 'programs/target/deploy/clawd_stake.so',
+    deployable: true,
+    note: 'Clawd staking reward and position protocol.',
+  },
+  {
+    name: 'mpl-corenft-staking',
+    programId: '7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ',
+    artifactPath: 'mpl-corenft-staking/target/deploy/mpl_corenft_staking.so',
+    deployable: true,
+    note: 'DarkDefi MPL Core staking registry.',
+  },
+  {
+    name: 'agent-minter',
+    programId: 'agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ',
+    deployable: false,
+    note: 'Reference CPI minter; requires oracle deployment and a synchronized deploy keypair.',
+  },
+  {
+    name: 'solana-gpt-oracle',
+    programId: 'LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab',
+    deployable: false,
+    note: 'Reference MagicBlock oracle program used by agent-minter.',
+  },
+  {
+    name: 'mpl-token-metadata',
+    programId: 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s',
+    deployable: false,
+    note: 'Official Metaplex Token Metadata program reference; do not redeploy under DarkDefi.',
+  },
+] as const;
 
 function hasRepoMarkers(candidate: string): boolean {
   return (
@@ -170,14 +223,30 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
     };
   });
 
-  const [stagingHealthy, productionHealthy, devnetProgramDeployed] = await Promise.all([
+  const programChecks = SOLANA_PROGRAMS.map((program) => checkDevnetProgram(program.programId));
+
+  const [stagingHealthy, productionHealthy, devnetProgramDeployed, ...programDeployedFlags] = await Promise.all([
     checkHealth(`${stagingAgentApiUrl}/health`),
     checkHealth(`${productionAgentApiUrl}/health`),
     checkDevnetProgram(solanaProgramId),
+    ...programChecks,
   ]);
+
+  const solanaPrograms = SOLANA_PROGRAMS.map((program, index) => {
+    const artifactPath = 'artifactPath' in program ? program.artifactPath : undefined;
+    const artifactBuilt = artifactPath ? fileInfo(root, artifactPath).present : false;
+    return {
+      ...program,
+      artifactPath,
+      artifactBuilt,
+      devnetDeployed: programDeployedFlags[index] ?? false,
+    };
+  });
 
   const releaseGateReady = Boolean(env.BIRDEYE_API_KEY && env.CLAWD_TOKEN_ADDRESS && workflowReady);
   const allPublishableArtifactsReady = packages.filter((pkg) => pkg.publishable).every((pkg) => pkg.present);
+  const deployablePrograms = solanaPrograms.filter((program) => program.deployable);
+  const deployableProgramsReady = deployablePrograms.every((program) => program.artifactBuilt && program.devnetDeployed);
 
   const loops: AutomationLoop[] = [
     {
@@ -210,9 +279,9 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
     },
     {
       id: 'staking-program',
-      label: 'Solana Staking Registry',
-      status: devnetProgramDeployed ? 'live' : solanaProgram.present ? 'watching' : 'blocked',
-      detail: devnetProgramDeployed ? 'Program account is live on devnet.' : solanaProgram.present ? 'SBF artifact exists; devnet deployment is pending.' : 'Build the Anchor program first.',
+      label: 'Solana Program Mesh',
+      status: deployableProgramsReady ? 'live' : deployablePrograms.some((program) => program.devnetDeployed) ? 'watching' : 'blocked',
+      detail: `${deployablePrograms.filter((program) => program.devnetDeployed).length}/${deployablePrograms.length} deployable programs are live on devnet.`,
       action: 'Mainnet remains blocked until SBF warnings are resolved and a funded authority is selected.',
     },
   ];
@@ -245,6 +314,7 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
         ? 'Devnet is deployed. Mainnet remains blocked by SBF undefined-syscall warnings and 0 SOL mainnet balance.'
         : 'Devnet deployment pending. Mainnet remains blocked by SBF undefined-syscall warnings and 0 SOL mainnet balance.',
     },
+    solanaPrograms,
     packages,
     loops,
   };

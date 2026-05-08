@@ -13,7 +13,7 @@ import boxen from 'boxen';
 import ora from 'ora';
 import { App } from './App.js';
 import { loadConfigFromEnv } from './config/schema.js';
-import { SolanaWalletManager } from './skills/solana-wallet.js';
+import { SolanaWalletManager, shortenAddress } from './skills/solana-wallet.js';
 import { formatBytes, getDarkDefiAutomationSnapshot } from './services/darkdefi-automation.js';
 
 // Load environment variables
@@ -332,7 +332,15 @@ program
     }
 
     console.log('\n' + chalk.gray('─'.repeat(72)));
-    console.log(chalk.yellow('Solana program'));
+    console.log(chalk.yellow('Solana programs'));
+    for (const programInfo of automation.solanaPrograms) {
+      const status = programInfo.devnetDeployed ? chalk.green('live') : programInfo.deployable ? chalk.red('pending') : chalk.gray('reference');
+      const artifact = programInfo.artifactPath ? (programInfo.artifactBuilt ? chalk.green('built') : chalk.red('missing')) : chalk.gray('n/a');
+      console.log(`  ${status.padEnd(17)} ${programInfo.name.padEnd(24)} ${shortenAddress(programInfo.programId)} ${artifact}`);
+      console.log(chalk.gray(`    ${programInfo.note}`));
+    }
+    console.log('\n' + chalk.gray('─'.repeat(72)));
+    console.log(chalk.yellow('Legacy staking registry'));
     console.log(`  Program:  ${automation.solanaProgram.programId}`);
     console.log(`  Artifact: ${automation.solanaProgram.artifactBuilt ? chalk.green('built') : chalk.red('missing')}`);
     console.log(`  Deploy:   ${automation.solanaProgram.deployBlocked ? chalk.yellow(automation.solanaProgram.blocker) : chalk.green('ready')}`);
