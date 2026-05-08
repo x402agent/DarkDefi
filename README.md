@@ -11,7 +11,9 @@
 <p align="center">
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
+  <a href="#packages">Packages</a> •
   <a href="#deployment">Deployment</a> •
+  <a href="#codebase-map">Codebase Map</a> •
   <a href="#architecture">Architecture</a> •
   <a href="#interoperability">Interoperability</a> •
   <a href="#open-source-safety">Open Source Safety</a> •
@@ -125,7 +127,7 @@ Current loop states are intentionally conservative:
 | `Agent API Edge Control Plane` | Staging and production Cloudflare `/health` checks return success. |
 | `Automaton Runtime Loop` | `automaton-main/dist/index.js` exists after `pnpm build`. |
 | `Package Release Candidates` | Public tarballs exist under `artifacts/packages/`. |
-| `Solana Staking Registry` | SBF artifact exists; deployment remains blocked until funding and toolchain warnings are resolved. |
+| `Solana Staking Registry` | SBF artifact exists and the devnet program account is live; mainnet remains blocked until funding and toolchain warnings are resolved. |
 
 ### Autonomous Release Gate
 
@@ -149,9 +151,48 @@ The checker fails closed when keys are missing, Birdeye is unreachable, or marke
 
 ```bash
 bun run typecheck
+bun run lint
 bun run test
 bun run build
+bun run build:lib
 ```
+
+Subsystem verification:
+
+```bash
+cd automaton-main && pnpm test && pnpm build
+cd ../clawd-tui && npm run typecheck
+cd ../cloudflare-agent-api && npm run typecheck
+```
+
+## Packages
+
+DarkDefi is a multi-package repository. The source packages are the source of truth; tarballs are reproducible release candidates or reference artifacts.
+
+| Package | Path | Type | Entry points | Ship status |
+| --- | --- | --- | --- | --- |
+| `@darkralph/tui@1.0.0` | `./` | Public npm CLI/TUI | `dark-ralph`, `ralph`, `ralph-tui` | Publish candidate: `artifacts/packages/darkralph-tui-1.0.0.tgz`. |
+| `@conway/automaton@0.1.0` | `automaton-main/` | Public npm runtime and CLI | `automaton`, `conway-automaton` | Publish candidate: `artifacts/packages/conway-automaton-0.1.0.tgz`. |
+| `@conway/automaton-cli@0.1.0` | `automaton-main/packages/cli/` | Workspace CLI package | `automaton-cli` | Source package in the automaton workspace; not currently packed as a standalone tarball. |
+| `@openclawdsolana/clawd-tui@0.2.2` | `clawd-tui/` | Public npm CLI | `clawd`, `clawd-tui` | Publish candidate: `artifacts/packages/openclawdsolana-clawd-tui-0.2.2.tgz`. |
+| `@darkdefi/agent-api@1.0.0` | `cloudflare-agent-api/` | Cloudflare Worker | Worker routes under `src/router.ts` | Internal deploy artifact: `artifacts/packages/darkdefi-agent-api-1.0.0.tgz`; keep `private: true` unless it becomes a library. |
+| `steel-gemini-computer-use@1.0.0` | `cloudflare-agent-api/examples/steel-gemini-computer-use/` | Private example app | Example scripts only | Documentation/example surface, not a release package. |
+| `mpl-corenft-staking@0.1.0` | `mpl-corenft-staking/` | Anchor/Solana program | Program id `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ` | Devnet deployed; no mainnet deploy attempted. |
+| `@solana/mpp@0.2.0` | `mpp/solana-mpp-0.2.0.tgz` | Reference npm artifact | Tarball only | Tracked upstream/reference payment package artifact. |
+| `@solana/mpp@0.5.0` | `mpp/solana-mpp-0.5.0.tgz` | Reference npm artifact | Tarball only | Tracked upstream/reference payment package artifact. |
+
+### Artifact Inventory
+
+| Artifact | Package | Status | Use |
+| --- | --- | --- | --- |
+| `artifacts/packages/darkralph-tui-1.0.0.tgz` | `@darkralph/tui@1.0.0` | Public npm candidate | Root Dark Ralph / DarkDefi TUI package. |
+| `artifacts/packages/openclawdsolana-clawd-tui-0.2.2.tgz` | `@openclawdsolana/clawd-tui@0.2.2` | Public npm candidate | Solana-aware Clawd terminal package. |
+| `artifacts/packages/conway-automaton-0.1.0.tgz` | `@conway/automaton@0.1.0` | Public npm candidate | Automaton runtime library and CLI. |
+| `artifacts/packages/darkdefi-agent-api-1.0.0.tgz` | `@darkdefi/agent-api@1.0.0` | Internal artifact | Cloudflare Worker source bundle; deploy with Wrangler, do not publish to npm while `private: true`. |
+| `mpp/solana-mpp-0.2.0.tgz` | `@solana/mpp@0.2.0` | Reference artifact | Earlier Solana payment package snapshot. |
+| `mpp/solana-mpp-0.5.0.tgz` | `@solana/mpp@0.5.0` | Reference artifact | Current Solana payment package snapshot used for interoperability review. |
+
+`artifacts/`, generated `dist/` folders, dependency folders, Cloudflare `.wrangler/` state, and Solana deploy keypairs are ignored. Regenerate them locally and attach only reviewed tarballs to public releases.
 
 ## Deployment
 
@@ -196,15 +237,6 @@ If npm returns `E403` with a two-factor authentication requirement, publish with
 ```bash
 NPM_CONFIG_OTP=123456 npm publish artifacts/packages/<package>.tgz --access public
 ```
-
-Artifact policy:
-
-| Artifact | Status | Use |
-| --- | --- | --- |
-| `darkralph-tui-1.0.0.tgz` | Publish candidate | Root Dark Ralph / DarkDefi TUI package. |
-| `openclawdsolana-clawd-tui-0.2.2.tgz` | Publish candidate | Solana-aware Clawd terminal package. |
-| `conway-automaton-0.1.0.tgz` | Publish candidate | Automaton runtime library and CLI. |
-| `darkdefi-agent-api-1.0.0.tgz` | Internal artifact | Cloudflare Worker source bundle; deploy with Wrangler, do not publish to npm while `private: true`. |
 
 Use these tarballs for final smoke tests, internal handoff, npm publishing, or GitHub release attachments. They are reproducible build outputs, not source of truth. Delete them any time and regenerate with the commands above.
 
@@ -267,6 +299,27 @@ If a new program keypair is generated instead, update both `declare_id!` in [mpl
 
 Current status: the Rust test suite passes, the program compiles locally, and the program is deployed on devnet at `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ`. The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings, so treat the artifact as devnet-only until the toolchain/dependency pairing is cleaned up. No mainnet deployment was attempted.
 
+## Codebase Map
+
+| Path | Role | Public release notes |
+| --- | --- | --- |
+| `.github/` | Issue templates, PR template, CODEOWNERS, Dependabot, CI, CodeQL, and autonomous release workflow. | Keep workflow secrets in GitHub Actions only. |
+| `assets/` | Public SVG banner and visual assets. | Safe to publish. |
+| `src/` | Root Dark Ralph / DarkDefi TUI, CLI, market-data services, automation status board, wallet helper, and config schema. | Main public operator experience. |
+| `scripts/` | Release-gate market-cap checker and tests. | Fails closed on missing secrets or bad market data. |
+| `automaton-main/src/` | Agent loop, tool registry, x402/Conway client, heartbeat, wallet identity, replication, self-mod audit, state, survival, and setup modules. | Runtime package source for `@conway/automaton`. |
+| `automaton-main/packages/cli/` | Workspace CLI wrapper and operational commands. | Workspace source; not separately packed yet. |
+| `clawd-code-cli/` | Integration slot for the Clawd operator CLI source package. | README-only in this checkout. |
+| `clawd-tui/src/` | Solana-aware Clawd CLI with Birdeye, Helius, OpenRouter/DeepSeek, OAuth, renderer, session, and guarded local file/shell tools. | Public package source for `@openclawdsolana/clawd-tui`. |
+| `cloudflare-agent-api/src/` | Worker router plus agent, Crossmint, deployment, Phala, and runtime services. | Deploy with Wrangler; package remains private. |
+| `cloudflare-agent-api/examples/` | Steel/Gemini computer-use example. | Example only; do not publish as a production package. |
+| `config/` | Non-secret token and release-gate configuration templates. | No API keys or private wallet material. |
+| `docs/` | Birdeye integration, interoperability contract, open-source release checklist, threat model, and public article draft. | Public documentation surface. |
+| `mpl-corenft-staking/src/` | Anchor staking registry instructions, state, constants, and errors. | Devnet reference program; keep deploy keypairs ignored. |
+| `mpp/` | Solana payment package reference artifacts and generated HTML asset source. | Review tarballs before release attachments. |
+| `artifacts/packages/` | Local npm pack outputs. | Ignored; attach reviewed outputs only when cutting a release. |
+| `dist/`, `node_modules/`, `.wrangler/`, `target/` | Generated build, dependency, provider, and Solana artifacts. | Ignored and should stay out of public source commits. |
+
 ## Architecture
 
 ### Core Systems
@@ -277,7 +330,6 @@ Current status: the Rust test suite passes, the program compiles locally, and th
 - **`clawd-tui/`** - Solana-aware agent terminal with OpenRouter, Birdeye, Helius, and guarded local tools
 - **`cloudflare-agent-api/`** - Cloudflare Workers control plane for agent auth, wallets, rate limits, and audit logs
 - **`config/`** - Non-secret release-gate and token configuration templates
-- **`llm-wiki-tang/`** - Research/reference surface for agent-readable knowledge assets
 - **`mpl-corenft-staking/`** - Anchor staking-registry program reference
 - **`mpp/`** - Solana payment package artifacts
 - **`docs/`** - Integration notes and public article drafts
