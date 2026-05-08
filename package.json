@@ -99,6 +99,7 @@
   "homepage": "https://github.com/x402agent/DarkDefi#readme",
   "files": [
     "dist",
+    "assets",
     "README.md",
     "LICENSE"
   ]
