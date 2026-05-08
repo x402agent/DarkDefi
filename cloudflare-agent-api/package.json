@@ -4,18 +4,23 @@
   "description": "DarkDefi Cloudflare Workers control plane for agent auth, wallet orchestration, rate limits, and audit logs.",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "deploy:staging": "wrangler deploy --env staging",
-    "db:create": "wrangler d1 create agent-db",
-    "db:create:staging": "wrangler d1 create agent-db-staging",
-    "db:migrate": "wrangler d1 execute agent-db --file=./schema.sql",
-    "db:migrate:staging": "wrangler d1 execute agent-db-staging --file=./schema.sql",
-    "db:migrate:local": "wrangler d1 execute agent-db --local --file=./schema.sql",
-    "kv:create:sessions": "wrangler kv:namespace create SESSIONS",
-    "kv:create:rate-limits": "wrangler kv:namespace create RATE_LIMITS",
-    "secret:crossmint": "wrangler secret put CROSSMINT_SERVERSIDE_API_KEY",
-    "tail": "wrangler tail",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy --env=\"\"",
+    "deploy:production": "npx wrangler deploy --env=\"\"",
+    "deploy:staging": "npx wrangler deploy --env staging",
+    "deploy:dry-run": "npx wrangler deploy --env=\"\" --dry-run --outdir /tmp/darkdefi-agent-api-production",
+    "deploy:staging:dry-run": "npx wrangler deploy --env staging --dry-run --outdir /tmp/darkdefi-agent-api-staging",
+    "db:create": "npx wrangler d1 create agent-db",
+    "db:create:staging": "npx wrangler d1 create agent-db-staging",
+    "db:migrate": "npx wrangler d1 execute agent-db --remote --file=./schema.sql && npx wrangler d1 execute agent-db --remote --file=./schema-deployments.sql",
+    "db:migrate:core": "npx wrangler d1 execute agent-db --remote --file=./schema.sql",
+    "db:migrate:deployments": "npx wrangler d1 execute agent-db --remote --file=./schema-deployments.sql",
+    "db:migrate:staging": "npx wrangler d1 execute agent-db-staging --remote --file=./schema.sql && npx wrangler d1 execute agent-db-staging --remote --file=./schema-deployments.sql",
+    "db:migrate:local": "npx wrangler d1 execute agent-db --local --file=./schema.sql",
+    "kv:create:sessions": "npx wrangler kv:namespace create SESSIONS",
+    "kv:create:rate-limits": "npx wrangler kv:namespace create RATE_LIMITS",
+    "secret:crossmint": "npx wrangler secret put CROSSMINT_SERVERSIDE_API_KEY",
+    "tail": "npx wrangler tail",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -23,5 +28,15 @@
     "typescript": "^5.3.3",
     "wrangler": "^4.90.0"
   },
+  "files": [
+    "src",
+    "examples",
+    "schema.sql",
+    "schema-deployments.sql",
+    "setup.sh",
+    "wrangler.toml",
+    "tsconfig.json",
+    "README.md"
+  ],
   "private": true
 }

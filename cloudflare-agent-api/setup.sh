@@ -95,8 +95,9 @@ rm -f wrangler.toml.bak
 echo "✅ wrangler.toml updated"
 
 echo ""
-echo "🗃️  Running database migration..."
-wrangler d1 execute agent-db --file=./schema.sql
+echo "🗃️  Running database migrations..."
+wrangler d1 execute agent-db --remote --file=./schema.sql
+wrangler d1 execute agent-db --remote --file=./schema-deployments.sql
 
 echo ""
 echo "🔑 Setting up secrets..."
@@ -105,7 +106,7 @@ wrangler secret put CROSSMINT_SERVERSIDE_API_KEY
 
 echo ""
 echo "🚀 Deploying to Cloudflare Workers..."
-wrangler deploy
+wrangler deploy --env=""
 
 echo ""
 echo "╔════════════════════════════════════════════════════════════╗"

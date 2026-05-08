@@ -68,6 +68,15 @@ wrangler kv:namespace create RATE_LIMITS --env staging
 
 Copy the generated IDs into [wrangler.toml](./wrangler.toml).
 
+Current configured resources:
+
+| Environment | Worker | D1 | Sessions KV | Rate-limit KV |
+| --- | --- | --- | --- | --- |
+| Production | `agent-api` | `agent-db` (`eb867409-75d6-4744-af17-4a7ec8b7a631`) | `SESSIONS` (`7c14e40fc52c4167aea6b2a2a888c920`) | `RATE_LIMITS` (`5d2c8f3df99c4d3c8af746371d20b5ec`) |
+| Staging | `agent-api-staging` | `agent-db-staging` (`97f4c8bf-d454-4c0d-a306-a0e506a11930`) | `staging-SESSIONS` (`c57cb6adc8b14c0895e24451bf4a8b2b`) | `staging-RATE_LIMITS` (`2ae81ae8c1914f799808bd88661aaa5d`) |
+
+Production and staging use separate KV namespaces and separate D1 databases in the configured Cloudflare account `18ed6c94a5311ad325315a5cd8bee8cd`.
+
 ## Database Migrations
 
 Local:
@@ -80,14 +89,19 @@ Production:
 
 ```bash
 npm run db:migrate
-wrangler d1 execute agent-db --file=./schema-deployments.sql
 ```
 
 Staging:
 
 ```bash
 npm run db:migrate:staging
-wrangler d1 execute agent-db-staging --file=./schema-deployments.sql --env staging
+```
+
+Verify remote tables:
+
+```bash
+wrangler d1 execute agent-db --remote \
+  --command="SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
 ```
 
 ## Secrets
@@ -104,20 +118,22 @@ Use staging keys for staging. Use production keys only after endpoint behavior, 
 Staging:
 
 ```bash
+npm run deploy:staging:dry-run
 npm run deploy:staging
 ```
 
 Production:
 
 ```bash
-npm run deploy
+npm run deploy:dry-run
+npm run deploy:production
 ```
 
 Live deployments:
 
 ```text
-Staging:    https://agent-api-staging.x402.workers.dev
-Production: https://agent-api.x402.workers.dev
+Staging:    https://agent-api-staging.gimmetheschrute.workers.dev
+Production: https://agent-api.gimmetheschrute.workers.dev
 ```
 
 Monitor:
@@ -135,6 +151,9 @@ Public endpoints:
 | --- | --- | --- |
 | `GET` | `/health` | Health check |
 | `GET` | `/api/agents/info` | API metadata |
+| `GET` | `/api/wallets/info` | Crossmint wallet metadata |
+| `GET` | `/api/smart-wallets/info` | Smart-wallet metadata |
+| `GET` | `/api/smart-wallets/tools` | Available GOAT tools |
 | `POST` | `/api/agents/register` | Create an agent |
 | `POST` | `/api/agents/login` | Exchange API key for session |
 
@@ -150,6 +169,28 @@ Protected endpoints:
 | `POST` | `/api/agents/wallet/transfer` | Transfer tokens |
 | `GET` | `/api/agents/rate-limit` | Rate limit status |
 | `POST` | `/api/agents/api-key/regenerate` | Rotate API key |
+| `POST` | `/api/agents/deploy` | Create deployment metadata |
+| `GET` | `/api/agents/deployments` | List deployments |
+| `GET` | `/api/agents/deployments/:id` | Read one deployment |
+| `POST` | `/api/agents/deployments/:id/stop` | Stop deployment |
+| `POST` | `/api/agents/chat` | Run model chat |
+| `GET` | `/api/agents/models` | List configured runtime providers |
+| `POST` | `/api/smart-wallets/create-smart` | Create Crossmint smart wallet |
+| `POST` | `/api/smart-wallets/create-mpc` | Create Crossmint MPC wallet |
+| `POST` | `/api/smart-wallets/get-or-create` | Get or create smart wallet |
+| `GET` | `/api/smart-wallets/:address/balances` | Wallet balances |
+| `POST` | `/api/smart-wallets/:address/airdrop` | Devnet airdrop helper |
+| `POST` | `/api/smart-wallets/:address/transfer` | Wallet transfer |
+| `POST` | `/api/smart-wallets/execute-tool` | Execute GOAT tool |
+
+Factory aliases:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/factory/deploy` | Create deployment metadata |
+| `GET` | `/api/v1/factory/deployments` | List deployments |
+| `GET` | `/api/v1/factory/deployments/:id` | Read one deployment |
+| `POST` | `/api/v1/factory/deployments/:id/stop` | Stop deployment |
 
 Authentication headers:
 
@@ -161,9 +202,11 @@ X-Agent-Session: agent_...
 ## Example
 
 ```bash
-API="https://agent-api.YOUR_SUBDOMAIN.workers.dev"
+API="https://agent-api.gimmetheschrute.workers.dev"
 
 curl -s "$API/health"
+curl -s "$API/api/agents/info"
+curl -s "$API/api/smart-wallets/tools"
 
 curl -s -X POST "$API/api/agents/register" \
   -H "Content-Type: application/json" \
@@ -171,6 +214,15 @@ curl -s -X POST "$API/api/agents/register" \
 ```
 
 Save the returned API key once. It cannot be recovered later.
+
+Expected live status as of this checkout:
+
+```text
+Staging health:    success=true, environment=staging
+Production health: success=true, environment=production
+Remote D1 tables:  agents, sessions, smart_wallets, transactions, deployments, GOAT tooling, pricing
+Production providers: disabled until secrets are added in the active Cloudflare account
+```
 
 ## Security Checklist
 

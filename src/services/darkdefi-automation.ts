@@ -173,8 +173,8 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
   });
 
   const [stagingHealthy, productionHealthy, devnetProgramDeployed] = await Promise.all([
-    checkHealth('https://agent-api-staging.x402.workers.dev/health'),
-    checkHealth('https://agent-api.x402.workers.dev/health'),
+    checkHealth('https://agent-api-staging.gimmetheschrute.workers.dev/health'),
+    checkHealth('https://agent-api.gimmetheschrute.workers.dev/health'),
     checkDevnetProgram(solanaProgramId),
   ]);
 
@@ -228,8 +228,8 @@ export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<
       workflowReady,
     },
     cloudflare: {
-      stagingUrl: 'https://agent-api-staging.x402.workers.dev',
-      productionUrl: 'https://agent-api.x402.workers.dev',
+      stagingUrl: 'https://agent-api-staging.gimmetheschrute.workers.dev',
+      productionUrl: 'https://agent-api.gimmetheschrute.workers.dev',
       stagingHealthy,
       productionHealthy,
     },
