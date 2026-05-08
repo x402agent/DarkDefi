@@ -156,7 +156,7 @@ program
       }
     });
 
-    console.log(chalk.gray('\n─'.repeat(50)));
+    console.log('\n' + chalk.gray('─'.repeat(50)));
     console.log(chalk.yellow('\n📝 Create a .env file with your API keys:'));
     console.log(chalk.gray('   cp .env.example .env'));
     console.log(chalk.gray('   # Edit .env with your keys'));
@@ -271,7 +271,7 @@ program
     const configured = checks.filter((c) => c.key).length;
     console.log(chalk.cyan(`\n${configured}/${checks.length} APIs configured`));
 
-    console.log(chalk.gray('\n─'.repeat(50)));
+    console.log('\n' + chalk.gray('─'.repeat(50)));
     console.log(chalk.cyan('Automation loops'));
     for (const loop of automation.loops) {
       const color =
@@ -293,7 +293,7 @@ program
       boxen(chalk.cyanBright('DarkDefi Automation Control Plane'), {
         padding: 1,
         borderColor: 'cyan',
-        borderStyle: 'double',
+        borderStyle: 'classic',
       })
     );
 

@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 export type AutomationLoopStatus = 'live' | 'ready' | 'blocked' | 'watching';
 
@@ -49,7 +49,6 @@ export interface DarkDefiAutomationSnapshot {
   loops: AutomationLoop[];
 }
 
-const ROOT = resolve(new URL('../../', import.meta.url).pathname);
 const PACKAGE_ARTIFACTS = [
   {
     name: '@darkralph/tui',
@@ -77,8 +76,42 @@ const PACKAGE_ARTIFACTS = [
   },
 ];
 
-function fileInfo(relativePath: string): { present: boolean; sizeBytes: number } {
-  const fullPath = join(ROOT, relativePath);
+function hasRepoMarkers(candidate: string): boolean {
+  return (
+    existsSync(join(candidate, 'README.md')) &&
+    existsSync(join(candidate, 'automaton-main')) &&
+    existsSync(join(candidate, '.github', 'workflows', 'autonomous-release.yml'))
+  );
+}
+
+function ascendCandidates(start: string): string[] {
+  const candidates: string[] = [];
+  let current = resolve(start);
+
+  while (!candidates.includes(current)) {
+    candidates.push(current);
+    const parent = dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+
+  return candidates;
+}
+
+function findDarkDefiRoot(): string {
+  const configuredRoot = process.env.DARKDEFI_ROOT;
+  const importRoot = resolve(new URL('../../', import.meta.url).pathname);
+  const candidates = [
+    ...(configuredRoot ? ascendCandidates(configuredRoot) : []),
+    ...ascendCandidates(process.cwd()),
+    ...ascendCandidates(importRoot),
+  ];
+
+  return candidates.find(hasRepoMarkers) || process.cwd();
+}
+
+function fileInfo(root: string, relativePath: string): { present: boolean; sizeBytes: number } {
+  const fullPath = join(root, relativePath);
   if (!existsSync(fullPath)) return { present: false, sizeBytes: 0 };
   return { present: true, sizeBytes: statSync(fullPath).size };
 }
@@ -99,12 +132,13 @@ async function checkHealth(url: string): Promise<boolean> {
 }
 
 export async function getDarkDefiAutomationSnapshot(env = process.env): Promise<DarkDefiAutomationSnapshot> {
-  const workflowReady = fileInfo('.github/workflows/autonomous-release.yml').present;
-  const automatonRuntime = fileInfo('automaton-main/dist/index.js').present;
-  const solanaProgram = fileInfo('mpl-corenft-staking/target/deploy/mpl_corenft_staking.so');
+  const root = findDarkDefiRoot();
+  const workflowReady = fileInfo(root, '.github/workflows/autonomous-release.yml').present;
+  const automatonRuntime = fileInfo(root, 'automaton-main/dist/index.js').present;
+  const solanaProgram = fileInfo(root, 'mpl-corenft-staking/target/deploy/mpl_corenft_staking.so');
 
   const packages = PACKAGE_ARTIFACTS.map((artifact) => {
-    const info = fileInfo(artifact.path);
+    const info = fileInfo(root, artifact.path);
     return {
       ...artifact,
       ...info,

@@ -41,6 +41,7 @@ When `$CLAWD` reaches a `$100,000` market cap through Birdeye data, the release 
 - **Autonomous release control**: Market-cap gated GitHub release workflow
 - **Fail-closed market data**: Birdeye checks reject missing secrets, invalid targets, malformed token addresses, bad payloads, timeouts, and unusable market-cap fields
 - **Stable release artifact**: A single `clawd-unlocked` tag prevents repeated scheduled releases after the threshold is crossed
+- **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, Cloudflare, package artifacts, automaton runtime, and Solana program state
 - **Solana integration**: Native support for Solana token intelligence and program references
 - **Agentic architecture**: Autonomous loop primitives, terminal interfaces, and deployable API surfaces
 - **Cloud deployment**: Cloudflare Workers API for hosted agent operations
@@ -88,6 +89,42 @@ bun run build
 # Run tests
 bun run test
 ```
+
+### Automation Control Plane
+
+DarkDefi's main operator surface is the automation loop board. It turns the repo, package artifacts, Cloudflare Worker, release gate, automaton runtime, and Solana program into one readiness snapshot.
+
+```bash
+# Full automation readiness report
+bun run src/cli.tsx automation
+
+# API key and automation health summary
+bun run src/cli.tsx status
+```
+
+When running the packaged CLI outside the repo, point it at the checkout:
+
+```bash
+DARKDEFI_ROOT=/path/to/DarkDefi dark-ralph automation
+```
+
+Inside the TUI, press `6` to open `AUTOMATION`. From the command console, use:
+
+```text
+/automation
+/release-gate
+/status
+```
+
+Current loop states are intentionally conservative:
+
+| Loop | Ready condition |
+| --- | --- |
+| `$CLAWD Release Gate` | GitHub workflow exists and `BIRDEYE_API_KEY` plus `CLAWD_TOKEN_ADDRESS` are configured. |
+| `Agent API Edge Control Plane` | Staging and production Cloudflare `/health` checks return success. |
+| `Automaton Runtime Loop` | `automaton-main/dist/index.js` exists after `pnpm build`. |
+| `Package Release Candidates` | Public tarballs exist under `artifacts/packages/`. |
+| `Solana Staking Registry` | SBF artifact exists; deployment remains blocked until funding and toolchain warnings are resolved. |
 
 ### Autonomous Release Gate
 
@@ -249,6 +286,23 @@ graph TD
     C -->|No| D[Remain Dark]
     C -->|Yes| E[Create Release]
     E --> F[Stable tag: clawd-unlocked]
+```
+
+### Automation Loop Logic
+
+```mermaid
+graph TD
+    A[DarkDefi TUI / CLI] --> B[Automation Snapshot]
+    B --> C[GitHub Release Gate]
+    B --> D[Cloudflare Health]
+    B --> E[Automaton Runtime Build]
+    B --> F[Package Artifacts]
+    B --> G[Solana Program Artifact]
+    C --> H{Ready to unlock?}
+    D --> I{Edge control plane live?}
+    E --> J{Runtime loop ready?}
+    F --> K{Publish candidates ready?}
+    G --> L{Devnet deployable?}
 ```
 
 ## Interoperability
