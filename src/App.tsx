@@ -101,9 +101,10 @@ export const App: React.FC<{ config: AppConfig }> = ({ config }) => {
     }>,
     agents: [
       { agent: 'RALPH', action: 'Primary Oracle', status: 'running' as const, timestamp: 'now' },
+      { agent: 'AUTO', action: 'Release Loop', status: 'running' as const, timestamp: 'live' },
       { agent: 'SHADOW', action: 'Stealth Monitor', status: 'pending' as const, timestamp: '' },
       { agent: 'CIPHER', action: 'Pattern Engine', status: 'pending' as const, timestamp: '' },
-      { agent: 'NEXUS', action: 'Bridge Watch', status: 'pending' as const, timestamp: '' },
+      { agent: 'STAKE', action: 'Program Watch', status: 'pending' as const, timestamp: '' },
     ],
     apis: [
       { name: 'Helius', connected: !!config.heliusKey },

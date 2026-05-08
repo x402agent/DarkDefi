@@ -7,6 +7,7 @@ import { HeliusService } from '../services/helius.js';
 import { BirdeyeService } from '../services/birdeye.js';
 import { UnifiedAIService } from '../services/ai-providers.js';
 import { UnifiedNewsSearchService } from '../services/news-search.js';
+import { formatBytes, getDarkDefiAutomationSnapshot } from '../services/darkdefi-automation.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -368,6 +369,11 @@ Sentiment: ${intelligence.sentiment.toUpperCase()}`,
         this.cmdStats();
         break;
 
+      case '/automation':
+      case '/release-gate':
+        await this.cmdAutomation();
+        break;
+
       case '/clear':
         this.emit('clearMessages');
         break;
@@ -398,11 +404,33 @@ Sentiment: ${intelligence.sentiment.toUpperCase()}`,
 ║ /think        - Trigger recursive thought spiral         ║
 ║ /prophecy     - Generate cryptic market prophecy         ║
 ║ /stats        - Display system statistics                ║
+║ /automation   - Show DarkDefi release/deploy loops       ║
 ║ /clear        - Clear terminal history                   ║
 ╠══════════════════════════════════════════════════════════╣
 ║ Or type naturally to chat with RALPH                     ║
 ╚══════════════════════════════════════════════════════════╝`,
       'normal'
+    );
+  }
+
+  private async cmdAutomation(): Promise<void> {
+    this.emitMessage('system', '[AUTOMATION] Reading DarkDefi loop telemetry...', 'normal');
+    const snapshot = await getDarkDefiAutomationSnapshot();
+    this.state.apiCalls++;
+
+    const lines = snapshot.loops.map((loop) => {
+      const marker = loop.status === 'live' ? 'LIVE' : loop.status === 'ready' ? 'READY' : loop.status === 'blocked' ? 'BLOCK' : 'WATCH';
+      return `[${marker.padEnd(5)}] ${loop.label} :: ${loop.detail}`;
+    });
+
+    const packages = snapshot.packages
+      .map((pkg) => `${pkg.present ? '✓' : '✗'} ${pkg.name} ${pkg.present ? formatBytes(pkg.sizeBytes) : 'missing'}`)
+      .join('\n');
+
+    this.emitMessage(
+      'ralph',
+      `[DARKDEFI AUTOMATION]\n${lines.join('\n')}\n\n[PACKAGES]\n${packages}\n\n[EDGE]\nStaging: ${snapshot.cloudflare.stagingHealthy ? 'healthy' : 'down'}\nProduction: ${snapshot.cloudflare.productionHealthy ? 'healthy' : 'down'}\n\n[SOLANA]\n${snapshot.solanaProgram.blocker}`,
+      'data'
     );
   }
 

@@ -89,7 +89,7 @@ async function checkHealth(url: string): Promise<boolean> {
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) return false;
-    const payload = await response.json().catch(() => null);
+    const payload = await response.json().catch(() => null) as { success?: boolean } | null;
     return payload?.success === true;
   } catch {
     return false;

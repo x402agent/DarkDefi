@@ -14,6 +14,7 @@ import ora from 'ora';
 import { App } from './App.js';
 import { loadConfigFromEnv } from './config/schema.js';
 import { SolanaWalletManager } from './skills/solana-wallet.js';
+import { formatBytes, getDarkDefiAutomationSnapshot } from './services/darkdefi-automation.js';
 
 // Load environment variables
 dotenvConfig();
@@ -244,8 +245,9 @@ program
   .description('Check API connection status')
   .action(async () => {
     const config = loadConfigFromEnv();
+    const automation = await getDarkDefiAutomationSnapshot();
 
-    console.log(chalk.greenBright('\n🔌 API Status Check\n'));
+    console.log(chalk.greenBright('\nDarkDefi Status Check\n'));
     console.log(chalk.gray('─'.repeat(50)));
 
     const checks = [
@@ -268,6 +270,72 @@ program
 
     const configured = checks.filter((c) => c.key).length;
     console.log(chalk.cyan(`\n${configured}/${checks.length} APIs configured`));
+
+    console.log(chalk.gray('\n─'.repeat(50)));
+    console.log(chalk.cyan('Automation loops'));
+    for (const loop of automation.loops) {
+      const color =
+        loop.status === 'live' ? chalk.green :
+        loop.status === 'ready' ? chalk.cyan :
+        loop.status === 'blocked' ? chalk.red :
+        chalk.yellow;
+      console.log(`${color(loop.status.toUpperCase().padEnd(8))} ${chalk.white(loop.label)} ${chalk.gray(loop.detail)}`);
+    }
+  });
+
+program
+  .command('automation')
+  .description('Show DarkDefi automation loop readiness')
+  .action(async () => {
+    const automation = await getDarkDefiAutomationSnapshot();
+
+    console.log(
+      boxen(chalk.cyanBright('DarkDefi Automation Control Plane'), {
+        padding: 1,
+        borderColor: 'cyan',
+        borderStyle: 'double',
+      })
+    );
+
+    console.log(chalk.gray(`Snapshot: ${automation.generatedAt}`));
+    console.log(chalk.gray('─'.repeat(72)));
+
+    for (const loop of automation.loops) {
+      const color =
+        loop.status === 'live' ? chalk.green :
+        loop.status === 'ready' ? chalk.cyan :
+        loop.status === 'blocked' ? chalk.red :
+        chalk.yellow;
+      console.log(`${color(loop.status.toUpperCase().padEnd(8))} ${chalk.white.bold(loop.label)}`);
+      console.log(chalk.gray(`         ${loop.detail}`));
+      console.log(chalk.cyan(`         ${loop.action}`));
+    }
+
+    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log(chalk.yellow('Release gate'));
+    console.log(`  Workflow: ${automation.releaseGate.workflowReady ? chalk.green('ready') : chalk.red('missing')}`);
+    console.log(`  Birdeye:  ${automation.releaseGate.birdeyeConfigured ? chalk.green('configured') : chalk.red('missing')}`);
+    console.log(`  Token:    ${automation.releaseGate.tokenAddressConfigured ? chalk.green('configured') : chalk.red('missing')}`);
+    console.log(`  Target:   $${Number(automation.releaseGate.target).toLocaleString()}`);
+
+    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log(chalk.yellow('Cloudflare'));
+    console.log(`  Staging:    ${automation.cloudflare.stagingHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.stagingUrl}`);
+    console.log(`  Production: ${automation.cloudflare.productionHealthy ? chalk.green('healthy') : chalk.red('down')} ${automation.cloudflare.productionUrl}`);
+
+    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log(chalk.yellow('Packages'));
+    for (const pkg of automation.packages) {
+      const status = pkg.present ? chalk.green('ready') : chalk.red('missing');
+      const channel = pkg.publishable ? 'npm candidate' : 'internal';
+      console.log(`  ${status} ${pkg.name.padEnd(30)} ${pkg.present ? formatBytes(pkg.sizeBytes).padStart(9) : ''.padStart(9)} ${chalk.gray(channel)}`);
+    }
+
+    console.log(chalk.gray('\n─'.repeat(72)));
+    console.log(chalk.yellow('Solana program'));
+    console.log(`  Program:  ${automation.solanaProgram.programId}`);
+    console.log(`  Artifact: ${automation.solanaProgram.artifactBuilt ? chalk.green('built') : chalk.red('missing')}`);
+    console.log(`  Deploy:   ${automation.solanaProgram.deployBlocked ? chalk.yellow(automation.solanaProgram.blocker) : chalk.green('ready')}`);
   });
 
 // ─────────────────────────────────────────────────────────────────────────────
