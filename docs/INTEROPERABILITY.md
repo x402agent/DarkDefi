@@ -44,4 +44,4 @@ Recommended downstream integration pattern:
 
 ## Compatibility
 
-The repository keeps separate boundaries for the TUI, autonomous loop primitives, Cloudflare API surface, Solana program references, and package artifacts. Shared behavior should be connected by documented APIs, typed payloads, or release artifacts rather than hidden local state.
+The repository keeps separate boundaries for the TUI, autonomous loop primitives, private deployment APIs, Solana program references, and package artifacts. Shared behavior should be connected by documented APIs, typed payloads, environment-configured endpoints, or release artifacts rather than hidden local state.

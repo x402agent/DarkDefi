@@ -33,16 +33,6 @@ updates:
     assignees:
       - "x402agent"
 
-  - package-ecosystem: "npm"
-    directory: "/cloudflare-agent-api"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    reviewers:
-      - "x402agent"
-    assignees:
-      - "x402agent"
-
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

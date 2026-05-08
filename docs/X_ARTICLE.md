@@ -10,7 +10,7 @@ Journal.
 
 That frame clicked for us immediately.
 
-We have been building around it inside the Clawd stack: Dark Ralph as the OODA orchestrator, Clawd TUI as the approved local development terminal, Clawd Code for deeper repo work, Automaton for heartbeat/agent loops, Cloudflare Agent API for deployable runtime surfaces, and Solana programs for the onchain pieces.
+We have been building around it inside the Clawd stack: Dark Ralph as the OODA orchestrator, Clawd TUI as the approved local development terminal, Clawd Code for deeper repo work, Automaton for heartbeat/agent loops, private deployable runtime surfaces, and Solana programs for the onchain pieces.
 
 The result is a single working direction:
 

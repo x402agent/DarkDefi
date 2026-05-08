@@ -20,6 +20,10 @@ target/
 .wrangler/
 **/.wrangler/
 
+# Private/local integration surfaces
+cloudflare-agent-api/
+config/
+
 # Runtime state
 .dark-ralph/
 .sessions/

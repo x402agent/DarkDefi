@@ -51,7 +51,6 @@ jobs:
       matrix:
         package:
           - clawd-tui
-          - cloudflare-agent-api
     steps:
       - name: Checkout
         uses: actions/checkout@v4

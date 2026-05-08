@@ -74,7 +74,6 @@ DarkDefi/
 ├── src/                    # Main source code
 ├── automaton-main/         # Autonomous primitives
 ├── clawd-tui/             # Terminal interface
-├── cloudflare-agent-api/  # Cloud API
 ├── scripts/               # Utility scripts
 ├── docs/                  # Documentation
 └── .github/               # GitHub configuration

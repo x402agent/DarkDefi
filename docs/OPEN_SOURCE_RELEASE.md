@@ -10,6 +10,7 @@ Use this checklist before making the repository public or attaching release arti
 - Solana keypairs, wallet files, private keys, seed phrases, or recovery phrases.
 - Cloudflare account IDs, D1 database IDs, KV namespace IDs, or provider tenant IDs.
 - API keys, bearer tokens, npm tokens, GitHub tokens, webhooks, or session tokens.
+- Private deployment folders such as `cloudflare-agent-api/` or local token config under `config/`.
 
 ## Safe To Commit
 
@@ -37,16 +38,9 @@ for file in artifacts/packages/*.tgz mpp/*.tgz; do
 done
 ```
 
-## Cloudflare
+## Private Deploy Surfaces
 
-[cloudflare-agent-api/wrangler.toml](../cloudflare-agent-api/wrangler.toml) is an open-source template. Replace placeholder IDs locally before deploying, but do not commit the filled-in file. Use Wrangler secrets for provider keys:
-
-```bash
-cd cloudflare-agent-api
-npm run secret:crossmint
-npx wrangler secret put OPENAI_API_KEY
-npx wrangler secret put ANTHROPIC_API_KEY
-```
+`cloudflare-agent-api/` and `config/` are local/private integration surfaces and are ignored by Git. Keep Worker source, Wrangler state, account IDs, D1/KV IDs, and token configuration outside the public GitHub repository unless they have been intentionally scrubbed and reviewed.
 
 ## Solana
 

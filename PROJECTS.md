@@ -13,8 +13,6 @@ and generated targets are intentionally ignored before pushing to GitHub.
 | `automaton-main/` | Autonomous heartbeat, identity, replication, and state loop experiments. |
 | `clawd-tui/` | OpenClawd terminal development surface with approval-gated file and shell tools. |
 | `clawd-code-cli/` | Clawd code-agent command-line workbench. Keep local env files out of git. |
-| `cloudflare-agent-api/` | Cloudflare runtime/API layer for deployable agent services. |
-| `llm-wiki-tang/` | Knowledge/wiki material for LLM-readable project context. |
 | `mpl-corenft-staking/` | Solana/Anchor staking program source. `target/` stays ignored. |
 | `mpp/` | Market/project publishing surface and generated app assets. |
 | `node_modules/` | Local dependency install. Never commit. |
