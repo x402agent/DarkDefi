@@ -37,13 +37,31 @@
 
 ---
 
-DarkDefi is the cypherpunk lobster release machine for Dark Ralph, Clawd commit context, Solana market intelligence, and autonomous release control.
+DarkDefi is an autonomous Solana operations room for Dark Ralph, Clawd commit context, market-gated releases, agent terminals, and an on-chain program mesh.
 
-It watches.  
-It orients.  
-It waits.
+```text
+               DARKDEFI CONTROL ROOM
 
-When `$CLAWD` reaches a `$100,000` market cap through Birdeye data, the release gate opens autonomously.
+  market data  ->  release gate  ->  GitHub release
+       |              |                  |
+       v              v                  v
+  Birdeye fail   automation TUI     clawd-unlocked
+  closed check   readiness board    stable tag
+
+       Solana program mesh: stake, infer, mint, launch, oracle
+```
+
+The system watches `$CLAWD` through Birdeye. If the market cap reaches `$100,000`, the release gate opens and the stable `clawd-unlocked` release is created. Until then, local tools, package artifacts, and Solana program state stay visible through the TUI and CLI.
+
+## Operator View
+
+| Station | What it gives you |
+| --- | --- |
+| Release gate | A fail-closed market-cap check for `$CLAWD`, backed by GitHub Actions. |
+| Automation board | One readiness snapshot for workflows, package artifacts, edge health, runtime builds, and Solana program state. |
+| Solana mesh | Program IDs, deployment status, costs, and communication paths for the Anchor and client surfaces in `programs/`. |
+| Agent terminal | TUI/CLI routes for Dark Ralph, Clawd context, Solana data, wallet helpers, and guarded local tools. |
+| Public handoff | GitHub release metadata, docs, threat model, and reproducible package artifacts. |
 
 ## 4:20 Release Window
 
@@ -65,6 +83,7 @@ GitHub READMEs do not run JavaScript, so the animated countdown lives as a GitHu
 - **Automation control plane**: TUI and CLI loop readiness across GitHub release gate, external edge health endpoints, package artifacts, automaton runtime, and Solana program state
 - **Solana integration**: Native support for Solana token intelligence and program references
 - **Program mesh client**: Frontend-safe devnet program IDs, Solscan links, deployment checks, and PDA helpers
+- **Program inventory**: A maintained Solana map with program IDs, deployment evidence, deploy balances, runtime costs, and cross-program communication paths
 - **Agentic architecture**: Autonomous loop primitives, terminal interfaces, and deployable API surfaces
 - **Security baseline**: CI, CodeQL, Dependabot, CODEOWNERS, responsible disclosure policy, and threat model
 
@@ -186,17 +205,34 @@ cd client && npm run build
 
 ## Solana Programs
 
-DarkDefi treats `programs/` as the canonical Solana workspace and exposes frontend communication helpers from `src/services/solana-programs.ts`.
+DarkDefi treats `programs/` as the canonical Solana program mesh. The detailed, checked inventory lives in [programs/README.md](programs/README.md); the table below is the main operator view.
 
-| Surface | Path | Program ID | Devnet status | Notes |
-| --- | --- | --- | --- | --- |
-| Solana AI inference | `programs/solana-ai-inference/` | `3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc` | Built, not deployed | SBF artifact exists; deploy blocked by devnet funding. |
-| Clawd stake | `programs/clawd-stake/` | `5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn` | Live | Reward/position staking protocol deployed on devnet. |
-| MPL Core NFT staking | `programs/mpl-corenft-staking/` and `mpl-corenft-staking/` | `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ` | Live | DarkDefi staking registry deployed on devnet. |
-| Agent minter | `programs/agent-minter/` | `agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ` | Reference live account | CPI minter reference; not redeployed by this release. |
-| Solana GPT oracle | `programs/solana-gpt-oracle/` and `programs/llm_oracle/` | `LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab` | Reference live account | Oracle program plus off-chain listener; not redeployed by this release. |
-| Metaplex Token Metadata | `programs/mpl-token-metadata-main/` | `metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s` | Official program | Vendored reference only; do not redeploy under DarkDefi. |
-| Program client | `programs/client/` | Uses IDs above | Build passes | TypeScript SDK for AI inference and ORE surfaces. |
+Deployment status was checked on 2026-05-08 with `solana program show` against devnet and mainnet-beta. Cost is either the live upgradeable program balance or a local rent estimate for a built artifact.
+
+| Surface | Path | Program ID | Devnet | Mainnet-beta | Cost / balance | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI inference protocol | `programs/solana-ai-inference/` | `3xFBRCtk5hxeLWzHvwyDg2B67RHoA9JFTKmHPzzccBVc` | Not found | Not found | Local deploy estimate: 3.06217728 SOL | Model registry, validator staking, inference requests, fees, DNA/data submissions, slashing, and rewards. |
+| Clawd stake | `programs/clawd-stake/` | `5bp3bDnWYdjiYyB99XWWi6h8ga2wnB1TxuRUb4VNJrTn` | Deployed | Not found | Devnet balance: 2.4095868 SOL | Agent/Core asset staking, CLAWD rewards, position state, and SOL gacha-fee sharing. |
+| MPL Core NFT staking | `programs/mpl-corenft-staking/` | `7AFH2R2vAowRbYxLJnS5eRazZxQyHcMD9VTJKEFsjpdZ` | Deployed | Not found | Devnet balance: 2.06253336 SOL | Minimal Core NFT staking registry for owner, asset, collection, and global count. |
+| Agent minter | `programs/agent-minter/` | `agnmDKzZkv63sRhPFvm3iWpxaopgTRcohXA6CSYSXvQ` | Deployed | Deployed | Devnet: 2.79984792 SOL; mainnet: 2.80107288 SOL | Reference AI-agent token minter that calls the GPT oracle and mints through callbacks. |
+| Solana GPT oracle | `programs/solana-gpt-oracle/` | `LLMrieZMpbJFwN52WgmBNMxYojrpRVYXdC1RCweEbab` | Deployed | Deployed | Devnet: 2.17144344 SOL; mainnet: 1.97984856 SOL | On-chain LLM context and callback router. |
+| LLM oracle worker | `programs/llm_oracle/` | Uses `solana-gpt-oracle::ID` | Off-chain | Off-chain | RPC, OpenAI API, tx fees, priority fees | Watches oracle interactions, calls OpenAI, and submits callback transactions. |
+| Token launcher | `programs/token-launcher/` | `funvWGBmpr8N7pTNqpxkWPgWnQbL3Yr5vzCHNJT2YkL` | Not found | Not found | No deployed account found | Token launchpad source for minting SPL tokens and creating metadata. |
+| Token launch TS builder | `programs/solana-contracts/` | `TLaunDAP1sZks8dGmcNWHxdAgzMuiYzKg87mfjHRFzM` | Not found | Not found | No deployed account found | TypeScript instruction builder for a different token-launch program ID. |
+| Token Metadata reference | `programs/mpl-token-metadata-main/` | `metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s` | External | External | External Metaplex program | Vendored reference used by metadata CPI paths. |
+| Program client | `programs/client/` | Uses IDs above | Client-only | Client-only | Runtime only | TypeScript SDK for AI inference, ORE, config constants, and PDA helpers. |
+
+The active top-level Anchor workspace currently builds `solana-ai-inference` and `clawd-stake`; standalone program folders keep their own configs or clients. The most important communication paths are:
+
+| From | To | Link |
+| --- | --- | --- |
+| `client` | `solana-ai-inference`, `clawd-stake`, `mpl-corenft-staking` | Program constants, IDL, and PDA helpers. |
+| `agent-minter` | `solana-gpt-oracle` | Anchor CPI into `create_llm_context` and `interact_with_llm`. |
+| `llm_oracle` | `solana-gpt-oracle` | Program subscription and callback transactions. |
+| `solana-gpt-oracle` | callback programs | Stores callback program ID, discriminator, and account metas, then invokes them. |
+| `agent-minter`, `token-launcher` | Metaplex Token Metadata | Metadata account creation CPI. |
+
+Known gaps are tracked in [programs/README.md](programs/README.md): `solana-ai-inference` is configured but not found on-chain, the token launcher has two conflicting IDs, and mainnet mappings for `clawd-stake` and `mpl-corenft-staking` do not resolve to deployed accounts.
 
 Frontend and TUI consumers should import the public client helpers:
 
