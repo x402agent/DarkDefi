@@ -24,6 +24,7 @@ export interface Env {
   ANTHROPIC_API_KEY?: string;
   PHALA_CLOUD_API_KEY?: string;
   PHALA_API_KEY?: string;
+  PHALA_ALLOW_INSECURE_SECRET_HEX?: string;
   DEEPSEEK_API_KEY?: string;
   ENVIRONMENT: string;
   CORS_ORIGIN: string;

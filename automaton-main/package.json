@@ -1,7 +1,7 @@
 {
   "name": "@conway/automaton",
   "version": "0.1.0",
-  "description": "Conway Automaton - Sovereign AI Agent Runtime",
+  "description": "DarkDefi automaton runtime for guarded autonomous agent loops, persistence, identity, and release-machine primitives",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -23,17 +23,28 @@
     "automaton": "dist/index.js",
     "conway-automaton": "dist/index.js"
   },
+  "files": [
+    "dist",
+    "!dist/__tests__",
+    "README.md",
+    "LICENSE",
+    "constitution.md"
+  ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Conway-Research/automaton.git"
+    "url": "git+https://github.com/x402agent/DarkDefi.git",
+    "directory": "automaton-main"
   },
-  "homepage": "https://conway.tech",
+  "homepage": "https://github.com/x402agent/DarkDefi/tree/main/automaton-main#readme",
   "keywords": [
     "autonomous-agent",
-    "sovereign-ai",
-    "web4",
-    "conway",
-    "self-replicating"
+    "agent-runtime",
+    "darkdefi",
+    "solana",
+    "release-automation",
+    "x402",
+    "interoperability",
+    "web3-security"
   ],
   "license": "MIT",
   "scripts": {

@@ -11,24 +11,22 @@ concurrency:
 
 permissions:
   contents: write
-  issues: write
-  pull-requests: write
 
 jobs:
   release-when-market-cap-unlocks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '20'
-          cache: 'npm'
+          bun-version: '1.3.9'
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Check $CLAWD market cap with Birdeye
         id: clawd
@@ -52,12 +50,14 @@ jobs:
           MARKET_CAP: ${{ steps.clawd.outputs.market_cap }}
           TARGET: ${{ steps.clawd.outputs.target }}
           TOKEN_ADDRESS: ${{ steps.clawd.outputs.token_address }}
+          MARKET_CAP_FIELD: ${{ steps.clawd.outputs.market_cap_field }}
         run: |
-          TAG="clawd-unlocked-$(date +%Y%m%d-%H%M%S)"
-          if gh release list | grep -q "$TAG"; then
+          TAG="clawd-unlocked"
+          if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release already exists."
             exit 0
           fi
+
           cat > release-notes.md <<EOF
           # DarkDefi unlocked
 
@@ -65,14 +65,16 @@ jobs:
 
           - Token: \$CLAWD
           - Birdeye market cap: \$${MARKET_CAP}
+          - Birdeye field: ${MARKET_CAP_FIELD}
           - Target: \$${TARGET}
           - Token address: $TOKEN_ADDRESS
           - Source: Birdeye
           - Chain: Solana
           - Timestamp: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-          The future is on Solana.
+          This release is a public automation checkpoint. It is not financial advice and does not represent a trading signal.
           EOF
+
           gh release create "$TAG" \
             --title "DarkDefi unlocked: \$CLAWD crossed \$${TARGET}" \
             --notes-file release-notes.md \
@@ -81,5 +83,4 @@ jobs:
       - name: Notify on release
         if: steps.clawd.outputs.threshold_met == 'true'
         run: |
-          echo "Release created successfully!"
-          # Add notification logic here, e.g., Discord webhook or email
+          echo "Release gate completed."

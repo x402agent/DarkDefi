@@ -57,17 +57,17 @@ local_protocol = "http"
 # ─────────────────────────────────────────────────
 [env.staging]
 name = "agent-api-staging"
-vars = { ENVIRONMENT = "staging" }
+vars = { ENVIRONMENT = "staging", CORS_ORIGIN = "*" }
 
 [[env.staging.d1_databases]]
 binding = "DB"
-database_name = "agent-db-staging"
-database_id = "YOUR_STAGING_DB_ID"
+database_name = "agent-db"
+database_id = "b450142c-4016-455f-a650-de304d8d97e1"
 
 [[env.staging.kv_namespaces]]
 binding = "SESSIONS"
-id = "YOUR_STAGING_KV_ID"
+id = "9d1f0d423e044387aa6ac12c0c584fb0"
 
 [[env.staging.kv_namespaces]]
 binding = "RATE_LIMITS"
-id = "YOUR_STAGING_RATE_LIMIT_KV_ID"
+id = "8d7cb2bccdaa43e9808b1bcc138af6dd"

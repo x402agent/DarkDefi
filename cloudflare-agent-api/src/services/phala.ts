@@ -438,12 +438,20 @@ export class PhalaService {
     secrets: Array<{ key: string; value: string }>,
     pubkey: string
   ): Promise<string> {
-    // For now, return a simple JSON string
-    // In production, this would use x25519 encryption
+    if (this.env.PHALA_ALLOW_INSECURE_SECRET_HEX !== 'true') {
+      throw new Error(
+        'Phala secret encryption is not configured. Refusing to deploy with hex-encoded environment secrets.'
+      );
+    }
+
+    if (!pubkey) {
+      throw new Error('Phala app environment encryption public key is required.');
+    }
+
+    console.warn('Using insecure Phala secret hex encoding. Only enable PHALA_ALLOW_INSECURE_SECRET_HEX in isolated development.');
+
     const envsJson = JSON.stringify({ env: secrets });
 
-    // TODO: Implement proper x25519 encryption
-    // For now, we'll use a placeholder that works with the API
     return Array.from(new TextEncoder().encode(envsJson))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');

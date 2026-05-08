@@ -11,7 +11,9 @@
 <p align="center">
   <a href="#installation">Installation</a> •
   <a href="#usage">Usage</a> •
+  <a href="#deployment">Deployment</a> •
   <a href="#architecture">Architecture</a> •
+  <a href="#interoperability">Interoperability</a> •
   <a href="#contributing">Contributing</a> •
   <a href="#security">Security</a>
 </p>
@@ -34,17 +36,17 @@ It waits.
 
 When `$CLAWD` reaches a `$100,000` market cap through Birdeye data, the release gate opens autonomously.
 
-## 🚀 Features
+## Features
 
-- **Autonomous Release Control**: Market-cap triggered releases
-- **Solana Integration**: Native support for Solana tokens and programs
-- **Multi-Source Intelligence**: Birdeye API integration for market data
-- **Agentic Architecture**: Autonomous loop primitives and AI agents
-- **Terminal Interface**: Bloomberg-style TUI for trading and monitoring
-- **Cloud Deployment**: Cloudflare Workers API for scalable agent hosting
-- **Research Surface**: LLM-powered wiki and reference system
+- **Autonomous release control**: Market-cap gated GitHub release workflow
+- **Fail-closed market data**: Birdeye checks reject missing secrets, invalid targets, malformed token addresses, bad payloads, timeouts, and unusable market-cap fields
+- **Stable release artifact**: A single `clawd-unlocked` tag prevents repeated scheduled releases after the threshold is crossed
+- **Solana integration**: Native support for Solana token intelligence and program references
+- **Agentic architecture**: Autonomous loop primitives, terminal interfaces, and deployable API surfaces
+- **Cloud deployment**: Cloudflare Workers API for hosted agent operations
+- **Security baseline**: CI, CodeQL, Dependabot, CODEOWNERS, responsible disclosure policy, and threat model
 
-## 📦 Installation
+## Installation
 
 ### Prerequisites
 
@@ -72,7 +74,7 @@ Required GitHub secrets:
 Optional GitHub variables:
 - `CLAWD_MARKET_CAP_TARGET`: Market cap threshold (default: 100000)
 
-## 🎯 Usage
+## Usage
 
 ### Local Development
 
@@ -89,7 +91,7 @@ bun run test
 
 ### Autonomous Release Gate
 
-The release gate monitors $CLAWD market cap every 30 minutes.
+The release gate monitors `$CLAWD` market cap every 30 minutes.
 
 #### Manual Trigger
 
@@ -105,20 +107,127 @@ BIRDEYE_API_KEY=... CLAWD_TOKEN_ADDRESS=... node scripts/check-clawd-market-cap.
 
 The checker fails closed when keys are missing, Birdeye is unreachable, or market cap cannot be determined.
 
-## 🏗️ Architecture
+### Verification
+
+```bash
+bun run typecheck
+bun run test
+bun run build
+```
+
+## Deployment
+
+DarkDefi contains deployable JavaScript packages, a Cloudflare Workers API, and an Anchor/Solana program reference. Public publishing and on-chain deployment require external credentials; local build artifacts can be produced without committing secrets.
+
+### Package Artifacts
+
+Build and pack the root TUI package:
+
+```bash
+bun run build
+mkdir -p artifacts/packages
+npm pack --pack-destination artifacts/packages
+```
+
+Build and pack nested packages:
+
+```bash
+cd automaton-main
+pnpm install --frozen-lockfile
+pnpm build
+npm pack --pack-destination ../artifacts/packages
+
+cd ../clawd-tui
+npm ci
+npm run build
+npm pack --pack-destination ../artifacts/packages
+
+cd ../cloudflare-agent-api
+npm ci --ignore-scripts
+npm pack --pack-destination ../artifacts/packages
+```
+
+Local package artifacts are written under `artifacts/packages/`, which is intentionally gitignored. Publishing to npm requires an authenticated npm account and should be done only after CI passes:
+
+```bash
+npm publish artifacts/packages/<package>.tgz --access public
+```
+
+### Cloudflare Worker
+
+The Cloudflare agent API lives in `cloudflare-agent-api/`.
+
+```bash
+cd cloudflare-agent-api
+npm ci --ignore-scripts
+npm run typecheck
+npm run deploy:staging
+```
+
+Required Cloudflare configuration is managed by `wrangler.toml`, D1 setup commands, KV setup commands, and Wrangler secrets documented in [cloudflare-agent-api/README.md](cloudflare-agent-api/README.md).
+
+Current Cloudflare deployment:
+
+```text
+Staging:    https://agent-api-staging.x402.workers.dev
+Production: https://agent-api.x402.workers.dev
+```
+
+Both `/health` endpoints have been verified. The account is currently at its D1 database limit, so staging uses isolated KV namespaces but temporarily shares the configured `agent-db` D1 database until an unused D1 database is deleted or the account limit is raised.
+
+### Solana Program
+
+The staking registry program lives in `mpl-corenft-staking/`.
+
+```bash
+cd mpl-corenft-staking
+cargo build-sbf --manifest-path Cargo.toml
+mkdir -p target/deploy
+cp target/sbpf-solana-solana/release/mpl_corenft_staking.so target/deploy/
+```
+
+Verified SBF output:
+
+```text
+mpl-corenft-staking/target/sbpf-solana-solana/release/mpl_corenft_staking.so
+```
+
+The configured program id is:
+
+```text
+XkEyLLCQiweRKpSwda71gYHPwq1KS824RpGxtCGq1Li
+```
+
+To deploy on devnet, the deployer must have the matching program keypair for that program id and enough devnet SOL for rent and fees:
+
+```bash
+solana program deploy \
+  target/deploy/mpl_corenft_staking.so \
+  --program-id target/deploy/mpl_corenft_staking-keypair.json \
+  --url devnet \
+  --upgrade-authority ~/.config/solana/id.json
+```
+
+If a new program keypair is generated instead, update both `declare_id!` in [mpl-corenft-staking/src/lib.rs](mpl-corenft-staking/src/lib.rs) and the matching entries in [mpl-corenft-staking/Anchor.toml](mpl-corenft-staking/Anchor.toml) before deployment.
+
+Current status: the Rust test suite passes and the program compiles locally. The current Solana 3.1 SBF toolchain emits Anchor/Solana dependency warnings, including undefined-syscall warnings, so treat the artifact as devnet-only until the toolchain/dependency pairing is cleaned up. Devnet deployment was blocked by insufficient devnet SOL and a rate-limited airdrop. No mainnet deployment was attempted.
+
+## Architecture
 
 ### Core Systems
 
 - **`src/`** - Dark Ralph TUI core
 - **`automaton-main/`** - Autonomous loop primitives
-- **`clawd-tui/`** - Local terminal development interface
-- **`cloudflare-agent-api/`** - Deployable agent API surface
-- **`llm-wiki-tang/`** - Research/reference surface
-- **`mpl-corenft-staking/`** - Solana staking program reference
+- **`clawd-code-cli/`** - Integration slot for the Clawd operator CLI source package
+- **`clawd-tui/`** - Solana-aware agent terminal with OpenRouter, Birdeye, Helius, and guarded local tools
+- **`cloudflare-agent-api/`** - Cloudflare Workers control plane for agent auth, wallets, rate limits, and audit logs
+- **`config/`** - Non-secret release-gate and token configuration templates
+- **`llm-wiki-tang/`** - Research/reference surface for agent-readable knowledge assets
+- **`mpl-corenft-staking/`** - Anchor staking-registry program reference
 - **`mpp/`** - Solana payment package artifacts
 - **`docs/`** - Integration notes and public article drafts
 
-`clawd-code-cli` is intentionally kept as an external reference when the local checkout only contains generated output and dependency folders.
+Each deployable or public-facing subsystem has its own README with package, deploy, and safety boundaries.
 
 ### Release Gate Logic
 
@@ -128,10 +237,16 @@ graph TD
     B --> C{Market Cap >= Target?}
     C -->|No| D[Remain Dark]
     C -->|Yes| E[Create Release]
-    E --> F[Notify Stakeholders]
+    E --> F[Stable tag: clawd-unlocked]
 ```
 
-## 🔒 Security
+## Interoperability
+
+DarkDefi exposes its public automation state through GitHub release metadata rather than hidden local state. Downstream systems should watch the `clawd-unlocked` release, validate it against their own policy, and re-query their own data provider before any value-transfer action.
+
+See [docs/INTEROPERABILITY.md](docs/INTEROPERABILITY.md) for the integration contract.
+
+## Security
 
 DarkDefi implements multiple security measures:
 
@@ -139,11 +254,12 @@ DarkDefi implements multiple security measures:
 - **Automated Scanning**: CodeQL security analysis on every push
 - **Dependency Updates**: Weekly Dependabot updates
 - **Fail-Safe Design**: Release gate fails closed on errors
+- **Deterministic Releases**: Stable unlock tag prevents repeated scheduled releases
 - **Audit Logging**: Comprehensive logging for all operations
 
-See [SECURITY.md](SECURITY.md) for details.
+See [SECURITY.md](SECURITY.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) for details.
 
-## 🤝 Contributing
+## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
@@ -163,7 +279,7 @@ bun run lint
 bun run typecheck
 ```
 
-## 📜 Operating Rule
+## Operating Rule
 
 DarkDefi does not promise profit, signal, or safety.
 
@@ -177,10 +293,10 @@ action: release
 
 Until then, it remains dark.
 
-## 📄 License
+## License
 
 MIT License - see [LICENSE](LICENSE) for details.
 
-## ⚠️ Disclaimer
+## Disclaimer
 
 This software is for educational and research purposes. Not financial advice. Use at your own risk.

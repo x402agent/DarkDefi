@@ -1,7 +1,7 @@
 {
   "name": "@openclawdsolana/clawd-tui",
   "version": "0.2.2",
-  "description": "OpenClawd TUI — a lobster-themed agent terminal built on @openrouter/agent with OAuth login.",
+  "description": "Solana-aware agent terminal with OpenRouter OAuth, on-chain lookup, market context, and guarded local tools.",
   "type": "module",
   "bin": {
     "clawd": "dist/cli.js",
@@ -31,7 +31,10 @@
     "clawd",
     "openclawd",
     "solana",
-    "lobster"
+    "birdeye",
+    "helius",
+    "web3",
+    "agent-terminal"
   ],
   "license": "MIT",
   "publishConfig": {
@@ -39,10 +42,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clawdsolana/OpenClawd.git",
+    "url": "git+https://github.com/x402agent/DarkDefi.git",
     "directory": "clawd-tui"
   },
-  "homepage": "https://github.com/clawdsolana/OpenClawd/tree/main/clawd-tui#readme",
+  "homepage": "https://github.com/x402agent/DarkDefi/tree/main/clawd-tui#readme",
   "dependencies": {
     "@openrouter/agent": "latest",
     "@openrouter/sdk": "^0.12.21",

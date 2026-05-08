@@ -3,15 +3,13 @@
 -- Cloudflare D1 (SQLite)
 -- ═══════════════════════════════════════════════════════════════
 
--- Drop existing tables (for fresh migration)
-DROP TABLE IF EXISTS agent_activity;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS agents;
+-- Non-destructive baseline migration.
+-- Do not drop tables in production; create missing tables and indexes only.
 
 -- ─────────────────────────────────────────────────
 -- AGENTS TABLE
 -- ─────────────────────────────────────────────────
-CREATE TABLE agents (
+CREATE TABLE IF NOT EXISTS agents (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     description TEXT,
@@ -38,14 +36,14 @@ CREATE TABLE agents (
 );
 
 -- Index for API key lookup
-CREATE INDEX idx_agents_api_key_hash ON agents(api_key_hash);
-CREATE INDEX idx_agents_status ON agents(status);
-CREATE INDEX idx_agents_wallet ON agents(wallet_address);
+CREATE INDEX IF NOT EXISTS idx_agents_api_key_hash ON agents(api_key_hash);
+CREATE INDEX IF NOT EXISTS idx_agents_status ON agents(status);
+CREATE INDEX IF NOT EXISTS idx_agents_wallet ON agents(wallet_address);
 
 -- ─────────────────────────────────────────────────
 -- SESSIONS TABLE
 -- ─────────────────────────────────────────────────
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY,
     agent_id TEXT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
@@ -59,14 +57,14 @@ CREATE TABLE sessions (
 );
 
 -- Index for session lookup
-CREATE INDEX idx_sessions_token ON sessions(token_hash);
-CREATE INDEX idx_sessions_agent ON sessions(agent_id);
-CREATE INDEX idx_sessions_expires ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_sessions_agent ON sessions(agent_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
 
 -- ─────────────────────────────────────────────────
 -- AGENT ACTIVITY LOG
 -- ─────────────────────────────────────────────────
-CREATE TABLE agent_activity (
+CREATE TABLE IF NOT EXISTS agent_activity (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent_id TEXT NOT NULL,
     action TEXT NOT NULL,  -- 'login', 'wallet_create', 'transfer', 'fund', etc.
@@ -80,14 +78,14 @@ CREATE TABLE agent_activity (
 );
 
 -- Index for activity queries
-CREATE INDEX idx_activity_agent ON agent_activity(agent_id);
-CREATE INDEX idx_activity_action ON agent_activity(action);
-CREATE INDEX idx_activity_created ON agent_activity(created_at);
+CREATE INDEX IF NOT EXISTS idx_activity_agent ON agent_activity(agent_id);
+CREATE INDEX IF NOT EXISTS idx_activity_action ON agent_activity(action);
+CREATE INDEX IF NOT EXISTS idx_activity_created ON agent_activity(created_at);
 
 -- ─────────────────────────────────────────────────
 -- WALLET TRANSACTIONS
 -- ─────────────────────────────────────────────────
-CREATE TABLE transactions (
+CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY,
     agent_id TEXT NOT NULL,
     type TEXT NOT NULL CHECK(type IN ('transfer', 'swap', 'fund')),
@@ -105,14 +103,14 @@ CREATE TABLE transactions (
     FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_transactions_agent ON transactions(agent_id);
-CREATE INDEX idx_transactions_status ON transactions(status);
-CREATE INDEX idx_transactions_hash ON transactions(tx_hash);
+CREATE INDEX IF NOT EXISTS idx_transactions_agent ON transactions(agent_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_status ON transactions(status);
+CREATE INDEX IF NOT EXISTS idx_transactions_hash ON transactions(tx_hash);
 
 -- ─────────────────────────────────────────────────
 -- API KEYS TABLE (for tracking regenerations)
 -- ─────────────────────────────────────────────────
-CREATE TABLE api_key_history (
+CREATE TABLE IF NOT EXISTS api_key_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent_id TEXT NOT NULL,
     api_key_prefix TEXT NOT NULL,
@@ -123,12 +121,12 @@ CREATE TABLE api_key_history (
     FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_api_key_history_agent ON api_key_history(agent_id);
+CREATE INDEX IF NOT EXISTS idx_api_key_history_agent ON api_key_history(agent_id);
 
 -- ─────────────────────────────────────────────────
 -- SMART WALLETS TABLE (Crossmint Smart Wallets)
 -- ─────────────────────────────────────────────────
-CREATE TABLE smart_wallets (
+CREATE TABLE IF NOT EXISTS smart_wallets (
     id TEXT PRIMARY KEY,
     agent_id TEXT NOT NULL,
     wallet_type TEXT NOT NULL DEFAULT 'smart' CHECK(wallet_type IN ('smart', 'mpc', 'custodial')),
@@ -162,15 +160,15 @@ CREATE TABLE smart_wallets (
     FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_smart_wallets_agent ON smart_wallets(agent_id);
-CREATE INDEX idx_smart_wallets_address ON smart_wallets(address);
-CREATE INDEX idx_smart_wallets_type ON smart_wallets(wallet_type);
-CREATE INDEX idx_smart_wallets_chain ON smart_wallets(chain);
+CREATE INDEX IF NOT EXISTS idx_smart_wallets_agent ON smart_wallets(agent_id);
+CREATE INDEX IF NOT EXISTS idx_smart_wallets_address ON smart_wallets(address);
+CREATE INDEX IF NOT EXISTS idx_smart_wallets_type ON smart_wallets(wallet_type);
+CREATE INDEX IF NOT EXISTS idx_smart_wallets_chain ON smart_wallets(chain);
 
 -- ─────────────────────────────────────────────────
 -- GOAT TOOL CALLS TABLE (Track GOAT SDK tool executions)
 -- ─────────────────────────────────────────────────
-CREATE TABLE goat_tool_calls (
+CREATE TABLE IF NOT EXISTS goat_tool_calls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent_id TEXT NOT NULL,
     wallet_id TEXT,  -- References smart_wallets.id
@@ -187,15 +185,15 @@ CREATE TABLE goat_tool_calls (
     FOREIGN KEY (wallet_id) REFERENCES smart_wallets(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_goat_tool_calls_agent ON goat_tool_calls(agent_id);
-CREATE INDEX idx_goat_tool_calls_wallet ON goat_tool_calls(wallet_id);
-CREATE INDEX idx_goat_tool_calls_tool ON goat_tool_calls(tool_name);
-CREATE INDEX idx_goat_tool_calls_created ON goat_tool_calls(created_at);
+CREATE INDEX IF NOT EXISTS idx_goat_tool_calls_agent ON goat_tool_calls(agent_id);
+CREATE INDEX IF NOT EXISTS idx_goat_tool_calls_wallet ON goat_tool_calls(wallet_id);
+CREATE INDEX IF NOT EXISTS idx_goat_tool_calls_tool ON goat_tool_calls(tool_name);
+CREATE INDEX IF NOT EXISTS idx_goat_tool_calls_created ON goat_tool_calls(created_at);
 
 -- ─────────────────────────────────────────────────
 -- WALLET BALANCES CACHE (Optional caching for performance)
 -- ─────────────────────────────────────────────────
-CREATE TABLE wallet_balances_cache (
+CREATE TABLE IF NOT EXISTS wallet_balances_cache (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     wallet_address TEXT NOT NULL,
     chain TEXT NOT NULL DEFAULT 'solana-devnet',
@@ -209,5 +207,5 @@ CREATE TABLE wallet_balances_cache (
     UNIQUE(wallet_address, chain, token)
 );
 
-CREATE INDEX idx_wallet_balances_address ON wallet_balances_cache(wallet_address);
-CREATE INDEX idx_wallet_balances_updated ON wallet_balances_cache(updated_at);
+CREATE INDEX IF NOT EXISTS idx_wallet_balances_address ON wallet_balances_cache(wallet_address);
+CREATE INDEX IF NOT EXISTS idx_wallet_balances_updated ON wallet_balances_cache(updated_at);

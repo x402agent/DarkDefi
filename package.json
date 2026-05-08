@@ -1,7 +1,7 @@
 {
   "name": "@darkralph/tui",
   "version": "1.0.0",
-  "description": "Dark Ralph TUI - Recursive Autonomous Solana Intelligence Agent with Bloomberg-style terminal interface",
+  "description": "DarkDefi autonomous Solana release gate, market intelligence, and agent interoperability surface",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -20,7 +20,8 @@
     "wallet": "bun run src/cli.tsx wallet",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/**/*.{ts,tsx}",
-    "test": "bun test",
+    "test": "bun test scripts",
+    "test:release-gate": "bun test scripts/check-clawd-market-cap.test.mjs",
     "clean": "rm -rf dist",
     "prepublishOnly": "bun run build && bun run build:lib"
   },
@@ -33,6 +34,7 @@
     "ink-gradient": "^3.0.0",
     "ink-box": "^2.0.0",
     "react": "^18.2.0",
+    "react-devtools-core": "^5.3.2",
     "@solana/web3.js": "^1.87.6",
     "@solana/spl-token": "^0.3.9",
     "commander": "^11.1.0",
@@ -80,7 +82,7 @@
     "bloomberg",
     "dark-ralph"
   ],
-  "author": "Dark Ralph Team",
+    "author": "DarkDefi contributors",
   "license": "MIT",
   "engines": {
     "node": ">=18.0.0",
@@ -88,8 +90,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/darkralph/ralph-tui"
+    "url": "git+https://github.com/x402agent/DarkDefi.git"
   },
+  "bugs": {
+    "url": "https://github.com/x402agent/DarkDefi/issues"
+  },
+  "homepage": "https://github.com/x402agent/DarkDefi#readme",
   "files": [
     "dist",
     "README.md",

@@ -10,12 +10,13 @@ We actively support the following versions with security updates:
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability, please report it to us as follows:
+If you discover a security vulnerability, please report it as follows:
 
 1. **Do not** create a public GitHub issue
-2. Email security@darkdefi.org (placeholder - update with actual contact)
-3. Include detailed information about the vulnerability
-4. Allow reasonable time for us to respond and fix
+2. Use GitHub private vulnerability reporting when it is enabled for this repository
+3. If private reporting is unavailable, contact the repository owner directly through GitHub
+4. Include affected files, impact, reproduction steps, and any proof-of-concept details
+5. Allow reasonable time for triage and remediation before public disclosure
 
 ## Security Measures
 
@@ -37,6 +38,7 @@ DarkDefi implements several security best practices:
 - Input validation and sanitization
 - Rate limiting considerations
 - Secure API key handling
+- Bounded retries and request timeouts for release-gate data fetches
 
 ### Infrastructure Security
 - GitHub Actions for CI/CD
@@ -63,4 +65,4 @@ Security updates will be released as patch versions with the following process:
 
 ## Contact
 
-For security-related questions: security@darkdefi.org
+For security-related questions, use GitHub private vulnerability reporting or contact the repository owner directly.
