@@ -63,7 +63,7 @@
     "simple-git": "^3.24.0",
     "ulid": "^3.0.2",
     "viem": "^2.48.11",
-    "yaml": "^2.4.0"
+    "yaml": "^2.9.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.0",
