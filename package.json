@@ -52,7 +52,7 @@
     "ws": "^8.14.2",
     "date-fns": "^4.1.0",
     "cli-table3": "^0.6.3",
-    "gradient-string": "^2.0.2",
+    "gradient-string": "^3.0.0",
     "terminal-link": "^5.0.0",
     "update-notifier": "^7.3.1"
   },
