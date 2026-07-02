@@ -48,7 +48,7 @@
   "homepage": "https://github.com/x402agent/DarkDefi/tree/main/clawd-tui#readme",
   "dependencies": {
     "@openrouter/agent": "latest",
-    "@openrouter/sdk": "^0.12.21",
+    "@openrouter/sdk": "^0.13.22",
     "glob": "^13.0.6",
     "zod": "^4.4.3"
   },
